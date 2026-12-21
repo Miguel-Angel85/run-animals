@@ -1,0 +1,31 @@
+# Run Animals - MVP carrera 1 (v0.1)
+
+    juego-web/       juego ya exportado (Godot 4.3, web)
+    proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
+
+## Jugar
+    cd juego-web
+    py -m http.server 8060
+Abre http://localhost:8060 (celular, misma wifi: `py -m http.server 8060 --bind 0.0.0.0` y http://IP-DE-TU-PC:8060).
+Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflare Pages (carpeta `juego-web`).
+
+## Controles
+PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | Enter otra carrera.
+Celular (horizontal o vertical): joystick en la mitad izquierda | botón SALTO / VOLAR | tocar un animal abajo.
+
+## Novedades v0.1 (primera versión)
+1. Portada "Juegos Tomas" con la tarjeta RUN ANIMALS.
+2. Carrera 3D estilo show de obstáculos con 5 corredores: tú (naranja) y 4 rivales con IA (LUCAS, SOFÍA, MATEO, VALE).
+3. Transformación en cualquier momento (1,5 s de espera entre cambios), con nube de humo:
+   - NIÑO: equilibrado. - PERRO: el más rápido en el suelo. - GATO: doble salto y casi no lo empujan.
+   - MONO: corre en 4 patas, salta alto y trepa muros. - PÁJARO: lento en el suelo, vuela manteniendo SALTO (barra VUELO) y planea.
+4. Pista de 410 m: vallas, barras giratorias, muro (el mono trepa por las lianas; los demás usan las escaleras de los lados),
+   plataformas sobre el vacío, bloques empujadores y sprint final hasta la META con confeti.
+5. Al entrar a cada tramo aparece un cartel con el consejo; el animal recomendado lleva un "!" en el selector.
+6. HUD: posición, tiempo, barra de progreso con todos los corredores y tabla de resultados ("OTRA CARRERA").
+7. Si caes al vacío vuelves al inicio del tramo.
+
+## Limitaciones conocidas
+- Personajes y pista hechos con figuras simples (sin modelos ni sprites todavía) y sin sonido.
+- La IA a veces cae en las barras giratorias o los empujadores (como en el show).
+- Falta probar en un celular real.

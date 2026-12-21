@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "run-animals-web",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-m", "http.server", "8061", "--directory", "juego-web"],
+      "port": 8061
+    }
+  ]
+}

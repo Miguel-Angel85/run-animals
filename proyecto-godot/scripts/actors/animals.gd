@@ -1,0 +1,39 @@
+extends RefCounted
+## Tabla de animales: cada corredor adquiere la velocidad y las habilidades del animal que elige.
+##   speed      velocidad en el suelo (m/s)
+##   air_speed  velocidad en el aire (solo importa para el pajaro)
+##   jump       impulso de salto (gravedad 20 m/s2 -> altura = jump^2 / 40)
+##   air_jumps  saltos extra en el aire (gato: doble salto)
+##   climb      trepa paredes al empujar contra ellas (mono)
+##   fly        mantener SALTO en el aire = volar (gasta energia) y planear (pajaro)
+##   knock      multiplicador del empujon de los obstaculos (gato: cae de pie, le afecta menos)
+
+const ORDER := ["nino", "perro", "gato", "mono", "pajaro"]
+
+const DATA := {
+	"nino": {
+		"name": "NIÑO", "speed": 7.5, "air_speed": 7.5, "jump": 7.6, "air_jumps": 0,
+		"climb": false, "fly": false, "knock": 1.0, "color": Color(1.0, 0.72, 0.35),
+		"skill": "Equilibrado",
+	},
+	"perro": {
+		"name": "PERRO", "speed": 11.5, "air_speed": 11.5, "jump": 7.0, "air_jumps": 0,
+		"climb": false, "fly": false, "knock": 1.0, "color": Color(0.85, 0.55, 0.28),
+		"skill": "El mas rapido",
+	},
+	"gato": {
+		"name": "GATO", "speed": 9.5, "air_speed": 9.5, "jump": 8.0, "air_jumps": 1,
+		"climb": false, "fly": false, "knock": 0.55, "color": Color(1.0, 0.55, 0.2),
+		"skill": "Doble salto",
+	},
+	"mono": {
+		"name": "MONO", "speed": 8.5, "air_speed": 8.5, "jump": 9.3, "air_jumps": 0,
+		"climb": true, "fly": false, "knock": 1.0, "color": Color(0.62, 0.4, 0.24),
+		"skill": "Trepa muros",
+	},
+	"pajaro": {
+		"name": "PÁJARO", "speed": 6.5, "air_speed": 10.5, "jump": 7.2, "air_jumps": 0,
+		"climb": false, "fly": true, "knock": 1.2, "color": Color(0.35, 0.65, 1.0),
+		"skill": "Vuela",
+	},
+}
