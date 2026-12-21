@@ -5,12 +5,13 @@ const RacerScene := preload("res://scenes/actors/racer.tscn")
 const Level := preload("res://scripts/world/level_data.gd")
 const Animals := preload("res://scripts/actors/animals.gd")
 
-const PLAYER_COLOR := Color(1.0, 0.5, 0.12)
+const Kids := preload("res://scripts/actors/kids.gd")
+# rivales: [diseño en kids.gd, habilidad (velocidad), probabilidad de elegir bien el animal]
 const RIVALS := [
-	["LUCAS", Color(0.25, 0.55, 1.0), 0.95, 0.85],
-	["SOFÍA", Color(1.0, 0.4, 0.75), 0.92, 0.8],
-	["MATEO", Color(0.3, 0.85, 0.35), 0.9, 0.7],
-	["VALE", Color(0.7, 0.4, 1.0), 0.87, 0.6],
+	["capucha", 0.95, 0.85],
+	["coleta", 0.92, 0.8],
+	["gorro", 0.9, 0.7],
+	["trenzas", 0.87, 0.6],
 ]
 const MAX_TIME := 200.0
 
@@ -37,19 +38,21 @@ func _ready() -> void:
 	autotest = "autotest" in OS.get_cmdline_user_args()
 	var lanes := [-5.0, -2.5, 0.0, 2.5, 5.0]
 	var slots := [2, 0, 1, 3, 4]
-	player = _spawn("TÚ", PLAYER_COLOR, true, lanes[slots[0]], 1.0, 1.0)
+	player = _spawn(Kids.PLAYER, true, lanes[slots[0]], 1.0, 1.0)
 	for i in RIVALS.size():
 		var r: Array = RIVALS[i]
-		_spawn(r[0], r[1], false, lanes[slots[i + 1]], r[2], r[3])
+		_spawn(r[0], false, lanes[slots[i + 1]], r[1], r[2])
 	cam.global_position = player.global_position + Vector3(0.0, 5.0, 9.0)
 	hud.main = self
 	_rank()
 
 
-func _spawn(n: String, c: Color, is_player: bool, x: float, skill: float, smart: float) -> CharacterBody3D:
+func _spawn(kid: String, is_player: bool, x: float, skill: float, smart: float) -> CharacterBody3D:
 	var r := RacerScene.instantiate()
-	r.racer_name = n
-	r.color = c
+	var data: Dictionary = Kids.DATA[kid]
+	r.kid_id = kid
+	r.racer_name = data["name"]
+	r.color = data["color"]
 	r.is_player = is_player
 	r.ai = (not is_player) or autotest
 	r.ai_lane = x

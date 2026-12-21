@@ -21,7 +21,7 @@ shape = SubResource("Shape")
 script = ExtResource("2")
 
 [node name="Name" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, 0)
 billboard = 1
 pixel_size = 0.007
 text = "TÚ"

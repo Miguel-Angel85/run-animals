@@ -15,11 +15,13 @@ proyecto-godot/
 │   ├── main.gd              spawn, cuenta regresiva, posiciones, llegada, camara, autotest, teclas (_bind)
 │   ├── actors/
 │   │   ├── animals.gd       tabla de animales (velocidad, salto, habilidades)
-│   │   ├── animal_model.gd  modelos 3D de niño/perro/gato/mono/pájaro con figuras + animacion de carrera
+│   │   ├── kids.gd          diseño de los 5 niños (peinado, ropa, colores, lentes; PLAYER = "gafas")
+│   │   ├── animal_model.gd  modelos 3D de niño (segun kids.gd)/perro/gato/mono/pájaro con figuras + animacion
 │   │   └── racer.gd         fisica, salto, doble salto, vuelo, trepar, empujones, checkpoints, IA de rivales
 │   ├── ui/                  hud.gd (dibujado en _draw + controles tactiles), title.gd, animal_icons.gd (caritas 2D)
 │   └── world/               level_data.gd (tramos y constantes), track.gd (construye la pista), sweeper.gd, pusher.gd
-└── tools/                   NO entra al juego (.gdignore): export_web.py
+└── tools/                   NO entra al juego (.gdignore): export_web.py, preview_kids.gd (foto de los niños:
+                             & $env:GODOT --path proyecto-godot -s tools/preview_kids.gd -- C:/ruta/kids.png)
 ```
 
 ## Tramos (scripts/world/level_data.gd, d = metros recorridos)
@@ -41,3 +43,12 @@ proyecto-godot/
 | gato | 9,5 | 8,0 | doble salto, empujón x0,55 |
 | mono | 8,5 | 9,3 | trepa paredes al empujar contra ellas |
 | pájaro | 6,5 (aire 10,5) | 7,2 | mantener SALTO = volar 2,6 s, luego planea |
+
+## Niños (scripts/actors/kids.gd)
+| id | nombre | peinado | ropa |
+|---|---|---|---|
+| capucha | LUCAS | capucha azul puesta | polerón azul, jeans oscuros, zapatillas azules |
+| coleta | SOFÍA | coleta castaña | polerón naranja con mangas blancas, short, zapatillas rojas |
+| gafas (jugador) | TÚ | pelo naranja desordenado + lentes | polerón verde limón, cargo, zapatillas grises |
+| trenzas | VALE | dos coletas naranjas | chaqueta morada + chaleco celeste, cargo, botas amarillas |
+| gorro | MATEO | gorro rojo | chaqueta acolchada azul con franja morada, jeans, botas amarillas |

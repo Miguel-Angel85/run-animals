@@ -13,7 +13,7 @@ const ORDER := ["nino", "perro", "gato", "mono", "pajaro"]
 const DATA := {
 	"nino": {
 		"name": "NIÑO", "speed": 7.5, "air_speed": 7.5, "jump": 7.6, "air_jumps": 0,
-		"climb": false, "fly": false, "knock": 1.0, "color": Color(1.0, 0.72, 0.35),
+		"climb": false, "fly": false, "knock": 1.0, "color": Color(0.5, 0.8, 0.15),
 		"skill": "Equilibrado",
 	},
 	"perro": {

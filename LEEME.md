@@ -1,4 +1,4 @@
-# Run Animals - MVP carrera 1 (v0.1)
+# Run Animals - MVP carrera 1 (v0.2)
 
     juego-web/       juego ya exportado (Godot 4.3, web)
     proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
@@ -12,6 +12,18 @@ Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflar
 ## Controles
 PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | Enter otra carrera.
 Celular (horizontal o vertical): joystick en la mitad izquierda | botón SALTO / VOLAR | tocar un animal abajo.
+
+## Novedades v0.2 - diseño de los niños
+1. Los 5 corredores siguen el diseño de referencia (cabeza grande, ojos azules grandes, ropa de calle):
+   - LUCAS: polerón azul con la capucha puesta, jeans oscuros, zapatillas azules.
+   - SOFÍA: coleta castaña, polerón naranja con mangas blancas, short de jeans, zapatillas rojas.
+   - TÚ: pelo naranja desordenado, lentes grandes, polerón verde limón, pantalón cargo, zapatillas grises.
+   - VALE: dos coletas naranjas, chaqueta morada con chaleco acolchado celeste, cargo, botas amarillas.
+   - MATEO: gorro rojo, chaqueta acolchada azul con franja morada, jeans, botas amarillas.
+2. El color de cada corredor (nombre, punto en la barra de progreso) es el de su ropa; tú eres verde.
+3. Las caritas del selector, la portada y los resultados muestran a cada niño con su peinado, lentes o gorro.
+4. Herramienta nueva `tools/preview_kids.gd`: saca una foto de los 5 niños de frente y de espaldas.
+- Solo cambió el niño: los animales siguen igual (llevan un collar del color del corredor).
 
 ## Novedades v0.1 (primera versión)
 1. Portada "Juegos Tomas" con la tarjeta RUN ANIMALS.

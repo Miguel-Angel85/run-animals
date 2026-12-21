@@ -1,18 +1,16 @@
 extends RefCounted
 ## Iconos 2D de los animales (caritas dibujadas con figuras) para el HUD y la portada.
 
+const Kids := preload("res://scripts/actors/kids.gd")
 const BLACK := Color(0.1, 0.07, 0.12)
+const SKIN := Color(1.0, 0.8, 0.66)
 
 
-static func draw(ci: CanvasItem, kind: String, c: Vector2, r: float) -> void:
+## style: diseño del niño (kids.gd) para el icono "nino"; vacio = el del jugador.
+static func draw(ci: CanvasItem, kind: String, c: Vector2, r: float, style: Dictionary = {}) -> void:
 	match kind:
 		"nino":
-			ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.95, Color(0.35, 0.2, 0.1))
-			ci.draw_circle(c + Vector2(0, r * 0.12), r * 0.82, Color(1.0, 0.82, 0.66))
-			_ellipse(ci, c + Vector2(0, -r * 0.62), Vector2(r * 0.85, r * 0.42), 0.0, Color(1.0, 0.5, 0.12))
-			ci.draw_rect(Rect2(c + Vector2(-r * 0.2, -r * 0.42), Vector2(r * 1.05, r * 0.16)), Color(1.0, 0.5, 0.12))
-			_eyes(ci, c + Vector2(0, r * 0.08), r)
-			ci.draw_arc(c + Vector2(0, r * 0.32), r * 0.28, 0.35, PI - 0.35, 12, Color(0.45, 0.15, 0.1), maxf(2.0, r * 0.09))
+			_kid(ci, c, r, style if not style.is_empty() else Kids.DATA[Kids.PLAYER])
 		"perro":
 			ci.draw_circle(c, r * 0.8, Color(0.82, 0.6, 0.35))
 			_ellipse(ci, c + Vector2(-r * 0.78, r * 0.05), Vector2(r * 0.28, r * 0.6), 0.35, Color(0.45, 0.27, 0.12))
@@ -69,3 +67,53 @@ static func _ellipse(ci: CanvasItem, c: Vector2, rad: Vector2, rot: float, col: 
 		var a := TAU * float(i) / 20.0
 		pts.append(c + Vector2(cos(a) * rad.x, sin(a) * rad.y).rotated(rot))
 	ci.draw_colored_polygon(pts, col)
+
+
+## Carita del niño segun su diseño: pelo/capucha/gorro, ojos azules grandes, lentes y cuello del poleron.
+static func _kid(ci: CanvasItem, c: Vector2, r: float, k: Dictionary) -> void:
+	var hair: Color = k["hair"]
+	var acc: Color = k["accent"]
+	var top: Color = k["top"]
+	var style: String = k["hair_style"]
+	_ellipse(ci, c + Vector2(0, r * 0.95), Vector2(r * 0.75, r * 0.32), 0.0, top)              # cuello del poleron
+	match style:
+		"hood":
+			ci.draw_circle(c + Vector2(0, -r * 0.05), r * 1.0, acc)
+		"ponytail":
+			_ellipse(ci, c + Vector2(r * 0.85, -r * 0.2), Vector2(r * 0.28, r * 0.5), -0.5, hair)
+			ci.draw_circle(c + Vector2(r * 0.68, -r * 0.55), r * 0.1, acc)
+			ci.draw_circle(c + Vector2(0, -r * 0.12), r * 0.88, hair)
+		"pigtails":
+			for s in [-1.0, 1.0]:
+				_ellipse(ci, c + Vector2(r * 0.88 * s, r * 0.2), Vector2(r * 0.24, r * 0.42), 0.0, hair)
+				ci.draw_circle(c + Vector2(r * 0.78 * s, -r * 0.18), r * 0.09, acc)
+			ci.draw_circle(c + Vector2(0, -r * 0.12), r * 0.88, hair)
+		"messy":
+			for i in 6:
+				var a := -2.4 + i * 0.32
+				var base := c + Vector2(cos(a), sin(a)) * r * 0.7
+				ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-r * 0.15, 0).rotated(a + PI / 2), base + Vector2(r * 0.15, 0).rotated(a + PI / 2), c + Vector2(cos(a), sin(a)) * r * 1.12]), hair)
+			ci.draw_circle(c + Vector2(0, -r * 0.12), r * 0.86, hair)
+		_:
+			ci.draw_circle(c + Vector2(0, -r * 0.12), r * 0.86, hair)
+	ci.draw_circle(c + Vector2(0, r * 0.12), r * 0.72, SKIN)                                     # cara
+	if style == "beanie":
+		ci.draw_circle(c + Vector2(0, -r * 0.32), r * 0.8, acc)
+		ci.draw_rect(Rect2(c + Vector2(-r * 0.84, -r * 0.42), Vector2(r * 1.68, r * 0.26)), acc.darkened(0.15))
+	else:
+		for i in 4:   # flequillo
+			ci.draw_circle(c + Vector2(-r * 0.42 + i * r * 0.28, -r * 0.4), r * 0.2, hair)
+	if style == "hood":
+		ci.draw_arc(c + Vector2(0, r * 0.08), r * 0.78, 0.0, TAU, 28, acc.darkened(0.1), r * 0.14)
+	for s in [-1.0, 1.0]:   # ojos azules grandes
+		var e := c + Vector2(r * 0.28 * s, r * 0.12)
+		_ellipse(ci, e, Vector2(r * 0.15, r * 0.19), 0.0, Color(0.12, 0.08, 0.1))
+		_ellipse(ci, e + Vector2(0, r * 0.02), Vector2(r * 0.12, r * 0.15), 0.0, Color(0.2, 0.5, 0.95))
+		ci.draw_circle(e + Vector2(0, r * 0.03), r * 0.06, BLACK)
+		ci.draw_circle(e + Vector2(r * 0.05 * s, -r * 0.06), r * 0.045, Color(1, 1, 1))
+		ci.draw_circle(c + Vector2(r * 0.45 * s, r * 0.4), r * 0.08, Color(1.0, 0.62, 0.6, 0.8))
+	ci.draw_line(c + Vector2(-r * 0.08, r * 0.5), c + Vector2(r * 0.08, r * 0.5), Color(0.5, 0.22, 0.18), maxf(1.5, r * 0.06))
+	if k["glasses"]:
+		for s in [-1.0, 1.0]:
+			ci.draw_arc(c + Vector2(r * 0.28 * s, r * 0.12), r * 0.25, 0.0, TAU, 24, BLACK, maxf(2.0, r * 0.08))
+		ci.draw_line(c + Vector2(-r * 0.04, r * 0.08), c + Vector2(r * 0.04, r * 0.08), BLACK, maxf(2.0, r * 0.07))

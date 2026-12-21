@@ -3,7 +3,7 @@
 Juego de carreras 3D estilo show de obstáculos, hecho en **Godot 4.3** (renderer GL Compatibility), exportado a **Web sin threads**.
 Un niño corre contra 4 rivales (IA) y en cualquier momento puede **transformarse en un animal** y adquirir su velocidad y habilidad:
 niño (equilibrado), perro (el más rápido), gato (doble salto, casi no lo empujan), mono (trepa muros, salta alto), pájaro (vuela).
-Versión actual: **v0.1 (MVP: carrera 1)**.
+Versión actual: **v0.2 (MVP: carrera 1, niños con el diseño de referencia)**.
 
 ## Reglas de trabajo (siempre)
 - Responde en **español**.
@@ -58,7 +58,8 @@ Los "ERROR: Parameter "m" is null (mesh_get_surface_count)" del modo `--headless
 ## Estructura de `proyecto-godot/`
 - `scenes/` y `scripts/` con las mismas carpetas (`actors`, `ui`, `world`). Escena principal: `scenes/ui/title.tscn`; carrera: `scenes/main.tscn`.
 - Todo el arte 3D es **procedural** (cajas, esferas, cápsulas) por ahora: no hay sprites ni modelos importados. `assets/` queda para modelos/sonidos futuros.
-- `tools/` (lleva `.gdignore`): `export_web.py`.
+- `tools/` (lleva `.gdignore`): `export_web.py`, `preview_kids.gd` (foto de los 5 niños para revisar su diseño; requiere ventana, no `--headless`).
+- Diseño de los niños en `scripts/actors/kids.gd` (el jugador es `PLAYER = "gafas"`).
 
 ## Diseño (resumen)
 - La pista avanza hacia **-Z**; `d = -z` es la distancia recorrida. Datos en `scripts/world/level_data.gd` (tramos, animal recomendado, META a 410 m).

@@ -6,6 +6,7 @@ signal animal_changed(racer)
 
 const Animals := preload("res://scripts/actors/animals.gd")
 const Level := preload("res://scripts/world/level_data.gd")
+const Kids := preload("res://scripts/actors/kids.gd")
 const GRAVITY := 20.0
 const CHANGE_COOLDOWN := 1.5     # segundos entre cambios de animal
 const FLY_TIME := 2.6            # energia de vuelo del pajaro (s); se recarga en el suelo
@@ -14,6 +15,7 @@ const MASK_HAZARD := 4
 
 var racer_name := "TÚ"
 var color := Color(1.0, 0.55, 0.15)
+var kid_id := Kids.PLAYER        # diseño del niño (scripts/actors/kids.gd)
 var is_player := false
 var ai := false
 var animal := ""
@@ -70,7 +72,7 @@ func set_animal(a: String, force := false) -> bool:
 		return false
 	animal = a
 	stats = Animals.DATA[a]
-	model.build(a, color)
+	model.build(a, color, Kids.DATA[kid_id])
 	air_jumps_left = 0
 	if force:
 		change_cd = 0.0

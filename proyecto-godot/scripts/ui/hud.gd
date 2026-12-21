@@ -7,6 +7,7 @@ const Animals := preload("res://scripts/actors/animals.gd")
 const Level := preload("res://scripts/world/level_data.gd")
 const Icons := preload("res://scripts/ui/animal_icons.gd")
 const Racer := preload("res://scripts/actors/racer.gd")
+const Kids := preload("res://scripts/actors/kids.gd")
 const INK := Color(0.16, 0.06, 0.3, 0.9)
 
 var main: Node = null
@@ -333,7 +334,7 @@ func _draw_results(u: float) -> void:
 		if rc == main.player:
 			_panel(Rect2(r.position.x + 18.0 * u, ry, w - 36.0 * u, row_h - 6.0 * u), Color(1, 1, 1, 0.14), 12.0 * u)
 		_text("%dº" % (i + 1), Vector2(r.position.x + 40.0 * u, ry + 36.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 5.0 * u)
-		Icons.draw(self, rc.animal, Vector2(r.position.x + 120.0 * u, ry + 24.0 * u), 19.0 * u)
+		Icons.draw(self, rc.animal, Vector2(r.position.x + 120.0 * u, ry + 24.0 * u), 19.0 * u, Kids.DATA[rc.kid_id])
 		draw_circle(Vector2(r.position.x + 160.0 * u, ry + 24.0 * u), 9.0 * u, rc.color)
 		_text("TÚ" if rc == main.player else rc.racer_name, Vector2(r.position.x + 182.0 * u, ry + 36.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 5.0 * u)
 		var tt := _fmt_time(rc.finish_time) if rc.finished else "corriendo..."

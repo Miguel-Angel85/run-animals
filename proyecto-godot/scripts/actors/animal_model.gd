@@ -2,7 +2,8 @@ extends Node3D
 ## Modelo 3D del corredor hecho con figuras simples (estilo juguete). build() lo arma segun el animal y
 ## animate() mueve piernas, brazos, alas y cola segun la velocidad. Mira hacia -Z.
 
-const SKIN := Color(1.0, 0.82, 0.66)
+const Kids := preload("res://scripts/actors/kids.gd")
+const SKIN := Color(1.0, 0.8, 0.66)
 const BLACK := Color(0.08, 0.06, 0.1)
 const WHITE := Color(0.97, 0.97, 0.97)
 
@@ -10,14 +11,16 @@ static var _mats := {}
 
 var animal := ""
 var tint := Color.WHITE
+var kid: Dictionary = {}   # estilo del niño (scripts/actors/kids.gd)
 var p := {}          # pivotes con nombre (piernas, brazos, alas, cola...)
 var root: Node3D
 var phase := 0.0
 
 
-func build(a: String, c: Color) -> void:
+func build(a: String, c: Color, style: Dictionary = {}) -> void:
 	animal = a
 	tint = c
+	kid = style if not style.is_empty() else Kids.DATA[Kids.PLAYER]
 	if root:
 		root.queue_free()
 	p.clear()
@@ -134,24 +137,126 @@ func _leg(prefix: String, side: float, pos: Vector3, ln: float, r: float, c: Col
 
 # ---------------------------------------------------------------- animales
 func _build_kid() -> void:
+	# Niño chibi (cabeza grande, ojos azules grandes) vestido segun kids.gd.
+	var top: Color = kid["top"]
+	var sleeve: Color = kid["sleeve"]
+	var pants: Color = kid["pants"]
+	var shoes: Color = kid["shoes"]
+	var vest: Color = kid["vest"]
+	var panel: Color = kid["panel"]
 	var body := _piv(root, "body", Vector3.ZERO)
+	# piernas: pantalon largo / corto, zapatillas o botas
 	for s in [-1.0, 1.0]:
-		var leg := _piv(body, "legl" if s < 0.0 else "legr", Vector3(0.14 * s, 0.62, 0.0))
-		_add(leg, _cap(0.11, 0.58), Vector3(0.0, -0.27, 0.0), Color(0.22, 0.32, 0.62))
-		_add(leg, _box(Vector3(0.2, 0.12, 0.3)), Vector3(0.0, -0.56, -0.05), WHITE)
-	_add(body, _cap(0.3, 0.78), Vector3(0.0, 0.94, 0.0), tint)
+		var leg := _piv(body, "legl" if s < 0.0 else "legr", Vector3(0.13 * s, 0.62, 0.0))
+		if kid["shorts"]:
+			_add(leg, _cap(0.12, 0.28), Vector3(0.0, -0.1, 0.0), pants)
+			_add(leg, _box(Vector3(0.25, 0.04, 0.25)), Vector3(0.0, -0.22, 0.0), pants.lightened(0.35))   # basta doblada
+			_add(leg, _cap(0.075, 0.38), Vector3(0.0, -0.38, 0.0), SKIN)
+		else:
+			_add(leg, _cap(0.105, 0.6), Vector3(0.0, -0.27, 0.0), pants)
+			if kid["cargo"]:
+				_add(leg, _box(Vector3(0.06, 0.14, 0.14)), Vector3(0.1 * s, -0.28, 0.0), pants.darkened(0.15))
+		if kid["boots"]:
+			_add(leg, _box(Vector3(0.21, 0.24, 0.28)), Vector3(0.0, -0.48, -0.03), shoes)
+			_add(leg, _box(Vector3(0.22, 0.03, 0.1)), Vector3(0.0, -0.42, -0.14), WHITE)        # cordones
+		else:
+			_add(leg, _box(Vector3(0.2, 0.13, 0.32)), Vector3(0.0, -0.53, -0.05), shoes)
+			_add(leg, _box(Vector3(0.12, 0.03, 0.14)), Vector3(0.0, -0.46, -0.12), WHITE)
+		_add(leg, _box(Vector3(0.22, 0.05, 0.34)), Vector3(0.0, -0.6, -0.05), WHITE)             # suela
+	# torso: poleron / chaqueta
+	_add(body, _cap(0.27, 0.64), Vector3(0.0, 0.93, 0.0), top, Vector3.ZERO, Vector3(1.08, 1.0, 0.9))
+	var band := CylinderMesh.new()
+	band.top_radius = 0.275
+	band.bottom_radius = 0.275
+	band.height = 0.08
+	_add(body, band, Vector3(0.0, 0.66, 0.0), top.darkened(0.15), Vector3.ZERO, Vector3(1.08, 1.0, 0.9))  # elastico
+	if vest.a > 0.0:
+		_add(body, _cap(0.285, 0.5), Vector3(0.0, 0.96, 0.0), vest, Vector3.ZERO, Vector3(1.07, 1.0, 0.93))
+		for k in 3:
+			_add(body, _box(Vector3(0.5, 0.025, 0.46)), Vector3(0.0, 0.82 + k * 0.12, 0.0), vest.darkened(0.15))
+		_add(body, _box(Vector3(0.025, 0.42, 0.04)), Vector3(0.0, 0.96, -0.27), Color(0.85, 0.85, 0.9))   # cierre
+	elif panel.a > 0.0:
+		_add(body, _box(Vector3(0.22, 0.3, 0.06)), Vector3(0.07, 1.04, -0.23), panel)
+		for k in 3:
+			_add(body, _box(Vector3(0.46, 0.025, 0.06)), Vector3(0.0, 0.8 + k * 0.13, -0.22), top.darkened(0.2))
+		_add(body, _box(Vector3(0.025, 0.5, 0.04)), Vector3(-0.04, 0.94, -0.25), Color(0.85, 0.85, 0.9))
+	else:
+		_add(body, _box(Vector3(0.34, 0.14, 0.05)), Vector3(0.0, 0.8, -0.24), top.darkened(0.12))      # bolsillo canguro
+	if kid["strings"]:
+		for s in [-1.0, 1.0]:
+			_add(body, _cap(0.016, 0.2), Vector3(0.06 * s, 1.1, -0.25), WHITE, Vector3(0.25, 0.0, 0.0))
+	if kid["hair_style"] != "hood":
+		_add(body, _sph(0.2), Vector3(0.0, 1.22, 0.17), top.darkened(0.08), Vector3.ZERO, Vector3(1.5, 0.7, 1.0))  # gorro del poleron
+	# brazos
 	for s in [-1.0, 1.0]:
-		var arm := _piv(body, "arml" if s < 0.0 else "armr", Vector3(0.37 * s, 1.17, 0.0))
-		_add(arm, _cap(0.09, 0.5), Vector3(0.0, -0.22, 0.0), tint)
-		_add(arm, _sph(0.095), Vector3(0.0, -0.47, 0.0), SKIN)
-	var head := _piv(body, "head", Vector3(0.0, 1.52, 0.0))
-	_add(head, _sph(0.3), Vector3.ZERO, SKIN)
-	_add(head, _sph(0.31), Vector3(0.0, 0.1, 0.05), Color(0.32, 0.19, 0.1), Vector3.ZERO, Vector3(1.03, 0.72, 1.0))
-	_add(head, _box(Vector3(0.34, 0.05, 0.2)), Vector3(0.0, 0.2, -0.3), tint)            # visera de gorra
-	_add(head, _sph(0.3), Vector3(0.0, 0.16, 0.02), tint, Vector3.ZERO, Vector3(1.04, 0.55, 1.04))
-	_eyes(head, 0.0, -0.27, 0.1, 0.045)
+		var arm := _piv(body, "arml" if s < 0.0 else "armr", Vector3(0.33 * s, 1.17, 0.0))
+		_add(arm, _cap(0.095, 0.46), Vector3(0.0, -0.2, 0.0), sleeve)
+		_add(arm, _cap(0.1, 0.2), Vector3(0.0, -0.36, 0.0), sleeve.darkened(0.1))                  # puño
+		_add(arm, _sph(0.085), Vector3(0.0, -0.47, 0.0), SKIN)
+	_build_kid_head(_piv(body, "head", Vector3(0.0, 1.56, 0.0)))
+
+
+func _build_kid_head(head: Node3D) -> void:
+	var hair: Color = kid["hair"]
+	var acc: Color = kid["accent"]
+	var style: String = kid["hair_style"]
+	_add(head, _sph(0.36), Vector3.ZERO, SKIN)
 	for s in [-1.0, 1.0]:
-		_add(head, _sph(0.05), Vector3(0.18 * s, -0.09, -0.23), Color(1.0, 0.6, 0.6))
+		_add(head, _sph(0.07), Vector3(0.35 * s, -0.02, 0.02), SKIN)                                 # orejas
+	# ojos grandes azules estilo anime
+	for s in [-1.0, 1.0]:
+		var e := Vector3(0.13 * s, -0.02, -0.3)
+		_add(head, _sph(0.095), e, Color(0.12, 0.08, 0.1), Vector3.ZERO, Vector3(0.95, 1.15, 0.5))
+		_add(head, _sph(0.08), e + Vector3(0, -0.005, -0.02), Color(0.2, 0.5, 0.95), Vector3.ZERO, Vector3(0.9, 1.1, 0.5))
+		_add(head, _sph(0.04), e + Vector3(0, -0.01, -0.04), BLACK, Vector3.ZERO, Vector3(1.0, 1.1, 0.5))
+		_add(head, _sph(0.028), e + Vector3(0.025 * s, 0.04, -0.055), WHITE)
+		_add(head, _box(Vector3(0.11, 0.022, 0.03)), Vector3(0.13 * s, 0.11, -0.31), hair.darkened(0.2), Vector3(0.0, 0.0, -0.15 * s))  # ceja
+		_add(head, _sph(0.045), Vector3(0.21 * s, -0.12, -0.26), Color(1.0, 0.62, 0.6))            # mejillas
+	_add(head, _box(Vector3(0.07, 0.018, 0.03)), Vector3(0.0, -0.17, -0.33), Color(0.55, 0.25, 0.2))  # boca
+	_add(head, _sph(0.022), Vector3(0.0, -0.08, -0.355), SKIN.darkened(0.08))                       # nariz
+	# pelo base (atras y arriba) + flequillo
+	if style != "hood":
+		_add(head, _sph(0.38), Vector3(0.0, 0.12, 0.09), hair, Vector3.ZERO, Vector3(1.0, 0.86, 1.0))
+	if style != "hood" and style != "beanie":
+		for k in 4:
+			var x := -0.21 + k * 0.14
+			_add(head, _sph(0.11), Vector3(x, 0.22, -0.24), hair, Vector3(0.0, 0.0, 0.3 - k * 0.2), Vector3(1.0, 0.7, 0.6))
+	match style:
+		"hood":
+			_add(head, _sph(0.43), Vector3(0.0, 0.07, 0.15), acc, Vector3.ZERO, Vector3(1.05, 1.02, 1.0))
+			_add(head, _ring(0.3, 0.07), Vector3(0.0, 0.02, -0.22), acc.darkened(0.08), Vector3(PI / 2.0, 0.0, 0.0), Vector3(1.0, 1.0, 1.2))  # borde de la capucha
+			for k in 3:
+				_add(head, _sph(0.1), Vector3(-0.14 + k * 0.14, 0.2, -0.24), hair, Vector3.ZERO, Vector3(1.0, 0.7, 0.6))
+			_add(head, _box(Vector3(0.14, 0.1, 0.02)), Vector3(0.0, 0.38, -0.08), Color(1.0, 0.7, 0.3), Vector3(-0.6, 0.0, 0.0))  # logo
+		"ponytail":
+			var pt := _piv(head, "pony", Vector3(0.0, 0.3, 0.3))
+			_add(pt, _sph(0.05), Vector3.ZERO, acc)
+			_add(pt, _sph(0.13), Vector3(0.0, -0.06, 0.12), hair)
+			_add(pt, _sph(0.11), Vector3(0.0, -0.2, 0.2), hair)
+			_add(pt, _sph(0.08), Vector3(0.0, -0.33, 0.22), hair)
+		"messy":
+			for k in 7:
+				var a := -1.0 + k * 0.33
+				_add(head, _cone(0.09, 0.24), Vector3(sin(a) * 0.22, 0.4, cos(a) * 0.12 + 0.02), hair, Vector3(-0.5 + k * 0.05, 0.0, -a * 0.7))
+		"pigtails":
+			for s in [-1.0, 1.0]:
+				_add(head, _sph(0.045), Vector3(0.33 * s, 0.12, 0.12), acc)
+				_add(head, _sph(0.14), Vector3(0.4 * s, 0.02, 0.15), hair)
+				_add(head, _sph(0.11), Vector3(0.44 * s, -0.15, 0.17), hair)
+				_add(head, _sph(0.08), Vector3(0.43 * s, -0.28, 0.17), hair)
+		"beanie":
+			_add(head, _sph(0.39), Vector3(0.0, 0.17, 0.04), acc, Vector3.ZERO, Vector3(1.03, 0.78, 1.03))
+			_add(head, _ring(0.385, 0.08), Vector3(0.0, 0.14, 0.03), acc.darkened(0.15), Vector3.ZERO, Vector3(1.0, 1.4, 1.0))
+			for k in 3:
+				_add(head, _sph(0.09), Vector3(-0.12 + k * 0.12, 0.08, -0.3), hair, Vector3.ZERO, Vector3(1.0, 0.6, 0.5))
+			for s in [-1.0, 1.0]:
+				_add(head, _sph(0.12), Vector3(0.3 * s, 0.0, 0.04), hair, Vector3.ZERO, Vector3(0.6, 1.0, 1.0))
+	if kid["glasses"]:
+		var gc := Color(0.05, 0.04, 0.06)
+		for s in [-1.0, 1.0]:
+			_add(head, _ring(0.12, 0.028), Vector3(0.14 * s, -0.02, -0.36), gc, Vector3(PI / 2.0, 0.0, 0.0))
+			_add(head, _box(Vector3(0.03, 0.03, 0.3)), Vector3(0.25 * s, 0.0, -0.2), gc)           # patillas
+		_add(head, _box(Vector3(0.06, 0.025, 0.03)), Vector3(0.0, 0.0, -0.37), gc)
 
 
 func _build_dog() -> void:
@@ -250,6 +355,8 @@ func animate(speed: float, on_floor: bool, vy: float, dt: float, flapping: bool)
 				_rx("legl", sw); _rx("legr", -sw); _rx("arml", -sw); _rx("armr", sw)
 			else:
 				_rx("legl", 0.7); _rx("legr", -0.4); _rx("arml", 2.6); _rx("armr", 2.4)
+			if p.has("pony"):
+				(p["pony"] as Node3D).rotation.x = -0.15 - absf(s) * 0.35 * amp
 		"perro", "mono":
 			if on_floor:
 				var f := s * 0.85 * amp
