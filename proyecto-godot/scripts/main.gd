@@ -3,6 +3,7 @@ extends Node3D
 
 const RacerScene := preload("res://scenes/actors/racer.tscn")
 const Level := preload("res://scripts/world/level_data.gd")
+const Portal := preload("res://scripts/portal.gd")
 const Animals := preload("res://scripts/actors/animals.gd")
 
 const Kids := preload("res://scripts/actors/kids.gd")
@@ -114,6 +115,7 @@ func _process(dt: float) -> void:
 			if r == player:
 				state = "done"
 				track.burst_confetti()
+				Portal.avance(Level.SECTIONS.size(), Level.SECTIONS.size(), "Carrera 1 · %d.º lugar" % finish_count, true)
 	if state == "race" and race_time > MAX_TIME:
 		state = "done"
 	_rank()
@@ -122,6 +124,8 @@ func _process(dt: float) -> void:
 	var sec := Level.section_at(-player.global_position.z)
 	if sec != player_section:
 		player_section = sec
+		if state != "done":
+			Portal.avance(sec + 1, Level.SECTIONS.size(), "Carrera 1 · " + String(Level.SECTIONS[sec]["name"]).capitalize())
 		banner_t = 0.0
 	banner_t += dt
 

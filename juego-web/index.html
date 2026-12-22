@@ -84,7 +84,7 @@ body {
 <script>
 /* Une el .wasm partido en 2 (limite de 25 MiB por archivo de Cloudflare Pages). */
 (function () {
-  var WASM = "run-animals.5d123e97.wasm", PARTS = ["run-animals.5d123e97.part1.wasm", "run-animals.5d123e97.part2.wasm"], realFetch = window.fetch.bind(window);
+  var WASM = "run-animals.ad86bb38.wasm", PARTS = ["run-animals.ad86bb38.part1.wasm", "run-animals.ad86bb38.part2.wasm"], realFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "";
     if (url.split("?")[0].slice(-WASM.length) !== WASM) return realFetch(input, init);
@@ -113,9 +113,9 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="run-animals.5d123e97.js"></script>
+		<script src="run-animals.ad86bb38.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"run-animals.5d123e97","experimentalVK":false,"fileSizes":{"run-animals.5d123e97.pck":86400,"run-animals.5d123e97.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"run-animals.ad86bb38","experimentalVK":false,"fileSizes":{"run-animals.ad86bb38.pck":87456,"run-animals.ad86bb38.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

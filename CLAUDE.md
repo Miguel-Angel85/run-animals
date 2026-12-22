@@ -3,7 +3,7 @@
 Juego de carreras 3D estilo show de obstáculos, hecho en **Godot 4.3** (renderer GL Compatibility), exportado a **Web sin threads**.
 Un niño corre contra 4 rivales (IA) y en cualquier momento puede **transformarse en un animal** y adquirir su velocidad y habilidad:
 niño (equilibrado), perro (el más rápido), gato (doble salto, casi no lo empujan), mono (trepa muros, salta alto), pájaro (vuela).
-Versión actual: **v0.2 (MVP: carrera 1, niños con el diseño de referencia)**.
+Versión actual: **v0.2.1 (MVP: carrera 1, niños con el diseño de referencia)**.
 
 ## Reglas de trabajo (siempre)
 - Responde en **español**.

@@ -1,4 +1,4 @@
-# Run Animals - MVP carrera 1 (v0.2)
+# Run Animals - MVP carrera 1 (v0.2.1)
 
     juego-web/       juego ya exportado (Godot 4.3, web)
     proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
@@ -12,6 +12,9 @@ Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflar
 ## Controles
 PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | Enter otra carrera.
 Celular (horizontal o vertical): joystick en la mitad izquierda | botón SALTO / VOLAR | tocar un animal abajo.
+
+## Novedades v0.2.1
+- El juego avisa al portal "Juegos Tomas" en qué etapa vas, para mostrarla en "Seguir jugando" (`scripts/portal.gd`). El juego en sí no cambia.
 
 ## Novedades v0.2 - diseño de los niños
 1. Los 5 corredores siguen el diseño de referencia (cabeza grande, ojos azules grandes, ropa de calle):

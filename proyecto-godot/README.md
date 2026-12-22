@@ -52,3 +52,6 @@ proyecto-godot/
 | gafas (jugador) | TÚ | pelo naranja desordenado + lentes | polerón verde limón, cargo, zapatillas grises |
 | trenzas | VALE | dos coletas naranjas | chaqueta morada + chaleco celeste, cargo, botas amarillas |
 | gorro | MATEO | gorro rojo | chaqueta acolchada azul con franja morada, jeans, botas amarillas |
+
+## Avance en el portal (scripts/portal.gd)
+`Portal.avance(paso, total, texto, completado)` envía la etapa a la página del portal (`postMessage`) cuando el juego corre dentro de `portal/jugar.html`. Fuera del portal no hace nada. Al agregar etapas, hay que avisarlas aquí también.
