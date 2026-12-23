@@ -117,7 +117,7 @@ func push() -> bool:
 	var side := signf(best.lat - lat) if absf(best.lat - lat) > 0.1 else (1.0 if randf() < 0.5 else -1.0)
 	best.knock(to.normalized() * 4.0 + track_dir(side * 5.0, 0.0) + Vector3.UP * 4.5, 0.9)
 	Sfx.from(self, "push")
-	if "autotest" in OS.get_cmdline_user_args():
+	if "autotest" in Game.test_args:
 		print("EMPUJON %s -> %s d=%.1f" % [racer_name, best.racer_name, dist])
 	return true
 
@@ -162,7 +162,7 @@ func finish(t: float, pl: int) -> void:
 
 func respawn() -> void:
 	falls += 1
-	if "autotest" in OS.get_cmdline_user_args():
+	if "autotest" in Game.test_args:
 		print("CAIDA %s %s d=%.1f x=%.1f lane=%.1f" % [racer_name, animal, dist, lat, ai_lane])
 	Sfx.from(self, "fall")
 	place_at(checkpoint_d, randf_range(-3.0, 3.0), 1.2)

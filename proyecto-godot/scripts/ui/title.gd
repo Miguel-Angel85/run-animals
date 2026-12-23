@@ -15,7 +15,7 @@ var _btns: Array = []
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
-	if "autotest" in OS.get_cmdline_user_args():
+	if "autotest" in Game.test_args:
 		_start.call_deferred(Game.stage)
 
 

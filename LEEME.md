@@ -1,11 +1,11 @@
-# Run Animals - 3 etapas (v0.3.0)
+# Run Animals - 3 etapas (v0.3.1)
 
     juego-web/       juego ya exportado (Godot 4.3, web)
     proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
 
 ## Jugar
     cd juego-web
-    py -m http.server 8060
+    py -m http.server 8060 --bind 127.0.0.1
 Abre http://localhost:8060 (celular, misma wifi: `py -m http.server 8060 --bind 0.0.0.0` y http://IP-DE-TU-PC:8060).
 Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflare Pages (carpeta `juego-web`).
 
@@ -13,6 +13,15 @@ Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflar
 PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | F empujar | M sonido.
 En los resultados: Enter etapa siguiente | R repetir. En la portada: 1-3 o clic para elegir la etapa.
 Celular (horizontal o vertical): joystick en la mitad izquierda | botones SALTO / VOLAR y EMPUJAR | parlante (arriba a la derecha) silencia | tocar un animal abajo.
+
+## Novedades v0.3.1 - seguridad
+1. La página solo ejecuta código propio: sin `eval`, sin scripts agregados y sin conexión a otros sitios (CSP).
+2. Cada archivo del juego lleva una huella SHA-256; si fue alterado, el navegador lo rechaza y el juego no parte.
+3. El avance se envía solo al portal del mismo sitio, no a cualquier página que muestre el juego.
+4. `_headers` (Cloudflare Pages): solo el portal puede enmarcar el juego; sin cámara, micrófono ni ubicación.
+5. Las opciones de prueba no funcionan en la versión web. El servidor local queda visible solo en este PC.
+6. `.gitignore` evita subir claves y `.gitattributes` guarda el build sin cambiar bytes.
+- No cambia nada de cómo se juega. Requiere iPhone / iPad con iOS 16 o posterior.
 
 ## Novedades v0.3 - sonidos, 2 etapas nuevas y empujones
 1. Sonidos: cada animal (ladrido, maullido, chillido, canto, voz de niño), saltos, aleteo, trepar, caer, golpes, empujones,

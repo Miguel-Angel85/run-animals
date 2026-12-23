@@ -37,7 +37,7 @@ var _log_t := 0.0
 func _ready() -> void:
 	_bind()
 	level = track.level
-	autotest = "autotest" in OS.get_cmdline_user_args()
+	autotest = "autotest" in Game.test_args
 	var lanes := [-5.0, -2.5, 0.0, 2.5, 5.0]
 	var slots := [2, 0, 1, 3, 4]
 	player = _spawn(Kids.PLAYER, true, lanes[slots[0]], 1.0, 1.0)

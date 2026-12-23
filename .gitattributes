@@ -1,0 +1,2 @@
+# el build se guarda byte a byte: sus huellas SHA-256 fallarian si git cambia los fines de linea
+juego-web/** -text

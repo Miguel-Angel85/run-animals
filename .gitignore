@@ -8,3 +8,11 @@ __pycache__/
 Thumbs.db
 # zips de entrega
 *.zip
+# claves y credenciales: nunca al repositorio
+.env
+.env.*
+*.pem
+*.key
+*.keystore
+*.jks
+export_credentials.cfg

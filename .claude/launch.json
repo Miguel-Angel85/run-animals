@@ -4,7 +4,7 @@
     {
       "name": "run-animals-web",
       "runtimeExecutable": "py",
-      "runtimeArgs": ["-m", "http.server", "8061", "--directory", "juego-web"],
+      "runtimeArgs": ["-m", "http.server", "8061", "--bind", "127.0.0.1", "--directory", "juego-web"],
       "port": 8061
     }
   ]

@@ -24,7 +24,7 @@ proyecto-godot/
 │   └── world/               level_data.gd (datos y geometría de las 3 etapas), track.gd (construye la pista),
 │                            sweeper.gd, pusher.gd, balls.gd (bolas), bob_pad.gd (plataformas que flotan)
 └── tools/                   NO entra al juego (.gdignore): export_web.py, build_audio.py (sonidos; requiere numpy),
-                             web/audio_fallback.js (audio al abrir por http://IP), preview_kids.gd (foto de los niños:
+                             web/audio_fallback.js (audio al abrir por http://IP), web/portal.js (envío del avance), preview_kids.gd (foto de los niños:
                              & $env:GODOT --path proyecto-godot -s tools/preview_kids.gd -- C:/ruta/kids.png)
 ```
 
@@ -63,6 +63,13 @@ así la IA, la cámara y el HUD sirven igual en recta, subida o círculo. Cada e
 | gafas (jugador) | TÚ | pelo naranja desordenado + lentes | polerón verde limón, cargo, zapatillas grises |
 | trenzas | VALE | dos coletas naranjas | chaqueta morada + chaleco celeste, cargo, botas amarillas |
 | gorro | MATEO | gorro rojo | chaqueta acolchada azul con franja morada, jeans, botas amarillas |
+
+## Seguridad (la arma tools/export_web.py)
+- CSP en `index.html`: solo archivos propios; los `<script>` y `<style>` de la página van por huella. Sin `eval`: desde GDScript usar
+  `JavaScriptBridge.get_interface(...)`, nunca `JavaScriptBridge.eval`.
+- `integrity` en el motor y huella SHA-256 en cada `fetch` (wasm, pck, wav). No editar `juego-web/` a mano: dejaría de cargar.
+- `_headers` lista en `PORTAL` los sitios que pueden enmarcar el juego. En el portal, las cabeceras las pone su `firebase.json`.
+- Límite: el juego corre en el navegador del jugador, así que un puntaje o avance siempre se puede falsear desde ahí.
 
 ## Avance en el portal (scripts/portal.gd)
 `Portal.avance(paso, total, texto, completado)` envía la etapa a la página del portal (`postMessage`) cuando el juego corre dentro de `portal/jugar.html`. Fuera del portal no hace nada. Al agregar etapas, hay que avisarlas aquí también.

@@ -10,6 +10,7 @@ const MUSIC := "carrera_animal"
 const MUSIC_DB := -11.0
 
 var fallback := false
+var _gb: JavaScriptObject = null      # window.GBAudio (sin eval: la pagina lo prohibe)
 var muted := false
 var listener: Node3D = null      # el jugador: los sonidos de otros corredores bajan con la distancia
 var _streams := {}
@@ -21,7 +22,8 @@ var _music: AudioStreamPlayer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if OS.has_feature("web"):
-		fallback = not bool(JavaScriptBridge.eval("window.isSecureContext === true"))
+		_gb = JavaScriptBridge.get_interface("GBAudio")
+		fallback = _gb != null and not bool(JavaScriptBridge.get_interface("window").isSecureContext)
 	for n in NAMES:
 		_streams[n] = load("res://assets/audio/sfx/%s.wav" % n)
 	for i in 14:
@@ -37,14 +39,15 @@ func _ready() -> void:
 	_music.volume_db = MUSIC_DB
 	add_child(_music)
 	if fallback:
-		JavaScriptBridge.eval("GBAudio.enable(); GBAudio.music('%s.wav', %f, true)" % [MUSIC, db_to_linear(MUSIC_DB)])
+		_gb.enable()
+		_gb.music(MUSIC + ".wav", db_to_linear(MUSIC_DB), true)
 
 
 func play(sound: String, db := 0.0, pitch := 1.0) -> void:
 	if muted:
 		return
 	if fallback:
-		JavaScriptBridge.eval("GBAudio.play('%s.wav', %f, %f)" % [sound, db_to_linear(db), pitch])
+		_gb.play(sound + ".wav", db_to_linear(db), pitch)
 		return
 	var p: AudioStreamPlayer = _pool[_next]
 	_next = (_next + 1) % _pool.size()
@@ -68,7 +71,7 @@ func from(who: Node3D, sound: String, db := 0.0) -> void:
 func toggle_mute() -> void:
 	muted = not muted
 	if fallback:
-		JavaScriptBridge.eval("GBAudio.muteMusic(%s)" % ("true" if muted else "false"))
+		_gb.muteMusic(muted)
 	elif muted:
 		_music.stop()
 		for p in _pool:

@@ -3,7 +3,7 @@
 Juego de carreras 3D estilo show de obstáculos, hecho en **Godot 4.3** (renderer GL Compatibility), exportado a **Web sin threads**.
 Un niño corre contra 4 rivales (IA) y en cualquier momento puede **transformarse en un animal** y adquirir su velocidad y habilidad:
 niño (equilibrado), perro (el más rápido), gato (doble salto, casi no lo empujan), mono (trepa muros, salta alto), pájaro (vuela).
-Versión actual: **v0.3.0 (3 etapas: carrera, subida y círculo; sonidos y empujones)**.
+Versión actual: **v0.3.1 (3 etapas: carrera, subida y círculo; sonidos, empujones y capas de seguridad)**.
 
 ## Reglas de trabajo (siempre)
 - Responde en **español**.
@@ -45,7 +45,7 @@ $env:GODOT = "C:\Users\56982\Downloads\Godot_v4.3-stable_win64_console.exe"
 py proyecto-godot\tools\export_web.py $env:GODOT
 
 # Servir en local: http://localhost:8060  (celular en la misma wifi: --bind 0.0.0.0 y http://IP-DE-TU-PC:8060)
-cd juego-web; py -m http.server 8060
+cd juego-web; py -m http.server 8060 --bind 127.0.0.1
 ```
 Los "ERROR: Parameter "m" is null (mesh_get_surface_count)" del modo `--headless` son del renderizador vacío: inofensivos.
 
@@ -71,6 +71,7 @@ Los "ERROR: Parameter "m" is null (mesh_get_surface_count)" del modo `--headless
 - El HUD se dibuja en `_draw` (`scripts/ui/hud.gd`) y escala con `u = lado menor / 720` (stretch `canvas_items` + aspect `expand`).
 
 ## Trampas conocidas
+- Seguridad: la página prohíbe `eval` (usa `JavaScriptBridge.get_interface`) y cada archivo lleva huella: no edites `juego-web/`, vuelve a exportar.
 - GDScript: con valores Variant usa tipos explícitos (`var x: float = ...`), no `:=`.
 - `emulate_mouse_from_touch` está desactivado: los toques se manejan como `InputEventScreenTouch` (multitouch: joystick + salto a la vez).
 - Si el navegador muestra una versión vieja: Ctrl+F5.
