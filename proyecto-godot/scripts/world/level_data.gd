@@ -91,7 +91,7 @@ func _subida() -> void:
 		_sec("balls", 141.0, "BOLAS RODANTES", "gato", "mono", "Esquiva o salta las bolas que bajan rodando"),
 		_sec("platforms", 217.0, "PLATAFORMAS QUE FLOTAN", "pajaro", "gato", "¡Suben y bajan! El PAJARO vuela (mantener SALTO)"),
 		_sec("wall", 278.0, "EL GRAN MURO", "mono", "pajaro", "El MONO trepa. Sin mono: escaleras a los lados"),
-		_sec("sweepers", 304.0, "BARRAS EN LA CUMBRE", "gato", "mono", "Salta las barras. El GATO tiene doble salto"),
+		_sec("sweepers", 312.0, "BARRAS EN LA CUMBRE", "gato", "mono", "Salta las barras. El GATO tiene doble salto"),
 		_sec("sprint", 349.0, "A LA CIMA", "perro", "perro", "¡Último esfuerzo! La META esta arriba"),
 	]
 	profile = [[-12.0, 0.0], [25.0, 0.0], [85.0, 15.0], [95.0, 15.0], [131.0, 24.0], [145.0, 24.0], [215.0, 38.0],
@@ -106,7 +106,7 @@ func _subida() -> void:
 		{"t": "balls", "from": 146.0, "to": 214.0, "n": 8, "speed": 8.5},
 		{"t": "pads", "d": 229.25, "rows": 8, "len": 3.5, "bob": 0.3},
 		{"t": "wall", "d": 300.0, "tops": [1.0, 2.0, 3.0, 4.0, 5.0]},
-		{"t": "sweeper", "d": 318.0, "speed": 1.8, "arms": 1}, {"t": "sweeper", "d": 338.0, "speed": -2.0, "arms": 2},
+		{"t": "sweeper", "d": 322.0, "speed": 1.8, "arms": 1}, {"t": "sweeper", "d": 340.0, "speed": -2.0, "arms": 2},
 		{"t": "hurdle", "d": 364.0}, {"t": "hurdle", "d": 380.0},
 	]
 

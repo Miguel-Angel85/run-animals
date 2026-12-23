@@ -31,7 +31,7 @@ proyecto-godot/
 ## Etapas (scripts/world/level_data.gd)
 Todo usa coordenadas de pista: `d` = metros recorridos, `x` = lateral. `world(d, x, y)` y `track_of(pos)` convierten a / desde el mundo,
 así la IA, la cámara y el HUD sirven igual en recta, subida o círculo. Cada etapa define `sections`, `profile` (alturas), `floors`, `voids` e `items`.
-- Etapa 2 (META a 410 m, sube 56 m): rampa 22, escalones 90, bolas 141, plataformas 217, muro 278, barras 304, cima 349.
+- Etapa 2 (META a 410 m, sube 56 m): rampa 22, escalones 90, bolas 141, plataformas 217, muro 278, barras 312, cima 349.
 - Etapa 3 (radio 45 m, 2 vueltas de 283 m): vallas 30, barras 88, huecos 145, empujadores 195, curva final 248.
 - Probar una etapa sola: `-- autotest etapa=2 desde=212` (`desde` = metro de salida, opcional).
 

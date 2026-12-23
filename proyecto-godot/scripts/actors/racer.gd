@@ -423,6 +423,8 @@ func _ai_think(dt: float) -> Array:
 		jp = true
 		ai_lane = clampf(ai_lane + (2.5 if randf() < 0.5 else -2.5), -5.0, 5.0)
 		ai_stuck_t = 0.0
+		if cur_id == "wall" and d < level.wall_d + 1.0:      # al pie del muro sin poder subir
+			set_animal("mono")
 	return [mv, jp, jh]
 
 
