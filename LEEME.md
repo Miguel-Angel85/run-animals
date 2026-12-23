@@ -1,4 +1,4 @@
-# Run Animals - MVP carrera 1 (v0.2.1)
+# Run Animals - 3 etapas (v0.3.0)
 
     juego-web/       juego ya exportado (Godot 4.3, web)
     proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
@@ -10,8 +10,19 @@ Abre http://localhost:8060 (celular, misma wifi: `py -m http.server 8060 --bind 
 Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflare Pages (carpeta `juego-web`).
 
 ## Controles
-PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | Enter otra carrera.
-Celular (horizontal o vertical): joystick en la mitad izquierda | botón SALTO / VOLAR | tocar un animal abajo.
+PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | F empujar | M sonido.
+En los resultados: Enter etapa siguiente | R repetir. En la portada: 1-3 o clic para elegir la etapa.
+Celular (horizontal o vertical): joystick en la mitad izquierda | botones SALTO / VOLAR y EMPUJAR | parlante (arriba a la derecha) silencia | tocar un animal abajo.
+
+## Novedades v0.3 - sonidos, 2 etapas nuevas y empujones
+1. Sonidos: cada animal (ladrido, maullido, chillido, canto, voz de niño), saltos, aleteo, trepar, caer, golpes, empujones,
+   cuenta regresiva, tramo nuevo y llegada. Música de fondo en bucle. Tecla M o botón de parlante para silenciar.
+   Todo es original, generado con `tools/build_audio.py`; para usar una grabación propia se reemplaza el .wav del mismo nombre.
+2. Etapa 2, LA SUBIDA: rampa con vallas, escalones, bolas que bajan rodando, plataformas que suben y bajan,
+   muro de 5 m, barras en la cumbre y META en la cima.
+3. Etapa 3, EL CÍRCULO: 2 vueltas a una pista circular con vallas, barras, huecos y empujadores. El HUD muestra la vuelta.
+4. Empujar (F o botón EMPUJAR): lanza al corredor que tengas delante, 1 s de espera. Los rivales también empujan. Al gato lo mueven menos.
+5. Al llegar a la META (en cualquier puesto) se pasa a la etapa siguiente. La portada permite elegir la etapa.
 
 ## Novedades v0.2.1
 - El juego avisa al portal "Juegos Tomas" en qué etapa vas, para mostrarla en "Seguir jugando" (`scripts/portal.gd`). El juego en sí no cambia.
@@ -41,6 +52,7 @@ Celular (horizontal o vertical): joystick en la mitad izquierda | botón SALTO /
 7. Si caes al vacío vuelves al inicio del tramo.
 
 ## Limitaciones conocidas
-- Personajes y pista hechos con figuras simples (sin modelos ni sprites todavía) y sin sonido.
+- Personajes y pista hechos con figuras simples (sin modelos ni sprites todavía).
+- Los sonidos son sintetizados (estilo dibujo animado), no grabaciones reales.
 - La IA a veces cae en las barras giratorias o los empujadores (como en el show).
 - Falta probar en un celular real.

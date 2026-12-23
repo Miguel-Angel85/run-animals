@@ -9,6 +9,8 @@ const Level := preload("res://scripts/world/level_data.gd")
 const Kids := preload("res://scripts/actors/kids.gd")
 const GRAVITY := 20.0
 const CHANGE_COOLDOWN := 1.5     # segundos entre cambios de animal
+const PUSH_COOLDOWN := 1.0       # segundos entre empujones
+const PUSH_RANGE := 2.4
 const FLY_TIME := 2.6            # energia de vuelo del pajaro (s); se recarga en el suelo
 const MASK_WORLD := 1
 const MASK_HAZARD := 4
@@ -33,7 +35,14 @@ var knock_immune := 0.0
 var coyote := 0.0
 var jump_buffer := 0.0
 var facing := 0.0
-var checkpoint := Vector3.ZERO
+var level: RefCounted            # scripts/world/level_data.gd (lo asigna main.gd)
+var dist := 0.0                  # posicion en la pista: metros recorridos y lateral
+var lat := 0.0
+var checkpoint_d := 6.0
+var push_cd := 0.0
+var push_t := 0.0                # pose de empujon
+var air_t := 0.0
+var _step_t := 0.0               # ritmo de los sonidos de aleteo / trepar
 var cp_index := 0
 var celebrate_t := 0.0
 var falls := 0
@@ -48,6 +57,7 @@ var ai_switch_t := -1.0
 var ai_stuck_t := 0.0
 var ai_last_d := 0.0
 var ai_fly_hold := 0.0
+var ai_push_t := 4.0
 
 @onready var model: Node3D = $Model
 @onready var label: Label3D = $Name
@@ -78,6 +88,7 @@ func set_animal(a: String, force := false) -> bool:
 		change_cd = 0.0
 	else:
 		change_cd = CHANGE_COOLDOWN
+		Sfx.from(self, Sfx.ANIMAL[a])
 		_puff()
 		model.scale = Vector3.ONE * 0.3
 		var tw := create_tween()
@@ -87,15 +98,59 @@ func set_animal(a: String, force := false) -> bool:
 	return true
 
 
-func knock(impulse: Vector3) -> void:
+func track_dir(right: float, ahead: float) -> Vector3:
+	return level.basis_at(dist) * Vector3(right, 0.0, -ahead)
+
+
+## Empuja al corredor mas cercano que este delante. Devuelve true si le dio a alguien.
+func push() -> bool:
+	if push_cd > 0.0 or stun > 0.0 or finished or not can_move:
+		return false
+	push_cd = PUSH_COOLDOWN
+	push_t = 0.28
+	var best := _push_target()
+	if best == null:
+		Sfx.from(self, "swing", -4.0)
+		return false
+	var to: Vector3 = best.global_position - global_position
+	to.y = 0.0
+	var side := signf(best.lat - lat) if absf(best.lat - lat) > 0.1 else (1.0 if randf() < 0.5 else -1.0)
+	best.knock(to.normalized() * 4.0 + track_dir(side * 5.0, 0.0) + Vector3.UP * 4.5, 0.9)
+	Sfx.from(self, "push")
+	if "autotest" in OS.get_cmdline_user_args():
+		print("EMPUJON %s -> %s d=%.1f" % [racer_name, best.racer_name, dist])
+	return true
+
+
+func _push_target() -> Node3D:
+	var look := Vector3(-sin(facing), 0.0, -cos(facing))
+	var best: Node3D = null
+	var best_l := PUSH_RANGE
+	for o in get_tree().get_nodes_in_group("racers"):
+		if o == self or o.finished or o.knock_immune > 0.0:
+			continue
+		var to: Vector3 = o.global_position - global_position
+		if absf(to.y) > 1.4:
+			continue
+		to.y = 0.0
+		if to.length() < best_l and (to.length() < 0.5 or to.normalized().dot(look) > 0.2):
+			best_l = to.length()
+			best = o
+	return best
+
+
+## stun_time < 0: aturdimiento normal de los obstaculos.
+func knock(impulse: Vector3, stun_time := -1.0) -> void:
 	if knock_immune > 0.0 or finished:
 		return
 	var k: float = stats["knock"]
 	velocity.x = impulse.x * k
 	velocity.z = impulse.z * k
 	velocity.y = maxf(velocity.y, impulse.y * k)
-	stun = 0.15 + 0.4 * k
-	knock_immune = 0.5
+	stun = 0.15 + 0.4 * k if stun_time < 0.0 else stun_time * k
+	knock_immune = 0.5 if stun_time < 0.0 else 1.6      # tras un empujon, un respiro
+	if stun_time < 0.0:
+		Sfx.from(self, "hit")
 
 
 func finish(t: float, pl: int) -> void:
@@ -108,14 +163,27 @@ func finish(t: float, pl: int) -> void:
 func respawn() -> void:
 	falls += 1
 	if "autotest" in OS.get_cmdline_user_args():
-		print("CAIDA %s %s d=%.1f x=%.1f lane=%.1f" % [racer_name, animal, -global_position.z, global_position.x, ai_lane])
-	global_position = checkpoint + Vector3(randf_range(-3.0, 3.0), 1.0, 0.0)
+		print("CAIDA %s %s d=%.1f x=%.1f lane=%.1f" % [racer_name, animal, dist, lat, ai_lane])
+	Sfx.from(self, "fall")
+	place_at(checkpoint_d, randf_range(-3.0, 3.0), 1.2)
 	velocity = Vector3.ZERO
 	stun = 0.5
+	knock_immune = 2.0
+	ai_last_d = dist
+	ai_stuck_t = 0.0
 	_puff()
 
 
+func place_at(d: float, x: float, above := 0.1) -> void:
+	global_position = level.world(d, x, level.floor_y(d) + above)
+	dist = d
+	lat = x
+	facing = level.yaw(d)
+
+
 func _physics_process(dt: float) -> void:
+	push_cd = maxf(push_cd - dt, 0.0)
+	push_t = maxf(push_t - dt, 0.0)
 	change_cd = maxf(change_cd - dt, 0.0)
 	stun = maxf(stun - dt, 0.0)
 	knock_immune = maxf(knock_immune - dt, 0.0)
@@ -133,8 +201,10 @@ func _physics_process(dt: float) -> void:
 			move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 			jump_pressed = Input.is_action_just_pressed("jump")
 			jump_held = Input.is_action_pressed("jump")
+			if Input.is_action_just_pressed("push"):
+				push()
 
-	var dir := Vector3(move.x, 0.0, move.y)
+	var dir := track_dir(move.x, -move.y)      # adelante = seguir la pista, tambien en las curvas
 	if dir.length() > 1.0:
 		dir = dir.normalized()
 	var on_floor := is_on_floor()
@@ -147,10 +217,16 @@ func _physics_process(dt: float) -> void:
 	velocity.z = move_toward(velocity.z, dir.z * spd, accel * dt)
 
 	if on_floor:
+		if air_t > 0.45:
+			Sfx.from(self, "land", -5.0)
+		air_t = 0.0
+		if stun <= 0.0:
+			velocity.y = minf(velocity.y, 0.0)      # no despegar al terminar una rampa
 		coyote = 0.12
 		air_jumps_left = stats["air_jumps"]
 		stamina = minf(stamina + dt * 1.5, FLY_TIME)
 	else:
+		air_t += dt
 		coyote -= dt
 	velocity.y -= GRAVITY * dt
 
@@ -162,41 +238,66 @@ func _physics_process(dt: float) -> void:
 		if coyote > 0.0:
 			velocity.y = stats["jump"]
 			jumped = true
+			Sfx.from(self, "jump", -4.0)
 		elif air_jumps_left > 0:
 			velocity.y = float(stats["jump"]) * 0.92
 			air_jumps_left -= 1
 			jumped = true
 			_puff(4)
+			Sfx.from(self, "double_jump", -3.0)
 		if jumped:
 			jump_buffer = 0.0
 			coyote = 0.0
 
+	_step_t -= dt
 	flying = false
 	if stats["fly"] and not on_floor and jump_held and not jumped:
 		flying = true
 		if stamina > 0.0:
 			velocity.y = move_toward(velocity.y, 5.5, 40.0 * dt)
 			stamina -= dt
+			_step_sound("flap", 0.3)
 		else:
 			velocity.y = maxf(velocity.y, -2.2)      # planea
 
 	if stats["climb"] and dir.length() > 0.3 and is_on_wall():
 		if get_wall_normal().dot(dir) < -0.4:
 			velocity.y = maxf(velocity.y, 6.5)       # trepa
+			_step_sound("climb", 0.22)
 
 	velocity.y = maxf(velocity.y, -35.0)
 	if finished:
 		_celebrate(dt)
 	move_and_slide()
+	_track_position()
 
 	var hv := Vector2(velocity.x, velocity.z)
 	if hv.length() > 0.4 and stun <= 0.0:
 		facing = lerp_angle(facing, atan2(-velocity.x, -velocity.z), minf(1.0, 12.0 * dt))
 	model.rotation.y = facing
 	model.animate(hv.length(), is_on_floor(), velocity.y, dt, flying)
+	var lunge := sin(push_t / 0.28 * PI) * 0.45 if push_t > 0.0 else 0.0
+	model.position = Vector3(-sin(facing), 0.0, -cos(facing)) * lunge
+	if push_t > 0.0:
+		model.pose_push()
 	_update_checkpoint()
-	if global_position.y < -14.0:
+	if global_position.y < level.floor_y(dist) - 14.0:
 		respawn()
+
+
+func _step_sound(sound: String, every: float) -> void:
+	if _step_t <= 0.0:
+		_step_t = every
+		Sfx.from(self, sound, -6.0)
+
+
+func _track_position() -> void:
+	var t: Vector2 = level.track_of(global_position, dist)
+	if level.circle and t.y < -10.0:       # sin atajos por el centro del circulo
+		global_position = level.world(t.x, -10.0, global_position.y)
+		t.y = -10.0
+	dist = t.x
+	lat = t.y
 
 
 func _celebrate(dt: float) -> void:
@@ -209,10 +310,10 @@ func _celebrate(dt: float) -> void:
 func _update_checkpoint() -> void:
 	if not is_on_floor():
 		return
-	var idx := Level.section_at(-global_position.z)
+	var idx: int = level.section_at(dist)
 	if idx > cp_index:
 		cp_index = idx
-		checkpoint = Vector3(0.0, 0.2, -(float(Level.SECTIONS[idx]["from"]) + 2.0))
+		checkpoint_d = float(level.sections[idx]["from"]) + 2.0
 
 
 func _puff(n := 10) -> void:
@@ -242,13 +343,13 @@ func _puff(n := 10) -> void:
 # ---------------------------------------------------------------- IA
 func _ai_think(dt: float) -> Array:
 	var pos := global_position
-	var d := -pos.z
+	var d := dist
 
 	# 1) elegir el animal del tramo que viene
-	var ahead := Level.section_at(d + 8.0)
+	var ahead: int = level.section_at(d + 8.0)
 	if ahead != ai_section:
 		ai_section = ahead
-		var sec: Dictionary = Level.SECTIONS[ahead]
+		var sec: Dictionary = level.sections[ahead]
 		if randf() < ai_smart:
 			ai_pending = sec["best"] if randf() < 0.75 else sec["alt"]
 		else:
@@ -261,32 +362,34 @@ func _ai_think(dt: float) -> Array:
 
 	# 2) carril segun el tramo
 	var lane := ai_lane
-	var cur_id: String = Level.SECTIONS[Level.section_at(d)]["id"]
+	var cur_id: String = level.sections[level.section_at(d)]["id"]
 	if cur_id == "sweepers" and absf(lane) < 1.5:
 		lane = 2.5 if lane >= 0.0 else -2.5
-	if cur_id == "wall" and d < Level.WALL_D + 1.0 and not stats["climb"] and not stats["fly"]:
-		lane = Level.STEP_X * (1.0 if pos.x >= 0.0 else -1.0)
+	if cur_id == "wall" and d < level.wall_d + 1.0 and not stats["climb"] and not stats["fly"]:
+		lane = Level.STEP_X * (1.0 if lat >= 0.0 else -1.0)
 	if cur_id == "pushers":
 		lane = clampf(ai_lane * 0.2, -1.0, 1.0)     # por el centro: un empujon no alcanza a sacarlo de la pista
-	if d > Level.VOID_FROM - 8.0 and d < Level.VOID_TO:
+	if level.void_at(d, 8.0).has("lanes"):
 		var best_l := 0.0
 		for l in Level.PAD_LANES:
 			if absf(float(l) - ai_lane) < absf(best_l - ai_lane):
 				best_l = l
 		lane = best_l
-	var mv := Vector2(lane - pos.x, -6.0).normalized() * ai_skill
-	var over_void := d > Level.VOID_FROM - 3.0 and d < Level.VOID_TO
-	if over_void and not stats["fly"]:
+	var mv := Vector2(lane - lat, -6.0).normalized() * ai_skill
+	var void_near: Dictionary = level.void_at(d, 3.0)
+	var over_void := not void_near.is_empty()
+	if void_near.has("lanes") and not stats["fly"]:
 		# sobre las plataformas: ir a una velocidad que haga caer el salto (~5 m) encima del siguiente bloque
 		var air_time := 2.0 * float(stats["jump"]) / GRAVITY
 		mv *= minf(1.0, (5.0 / air_time) / float(stats["speed"]))
-	var fwd := Vector3(mv.x, 0.0, mv.y).normalized()
+	var fwd := track_dir(mv.x, -mv.y).normalized()
+	var rise: Vector3 = Vector3.UP * level.slope(d)      # en las rampas los sensores siguen la pendiente
 
 	# 3) sensores
 	var spd := Vector2(velocity.x, velocity.z).length()
 	var look := clampf(spd * 0.3, 1.2, 3.6)
-	var low_hit := _ray(pos + Vector3(0, 0.55, 0), pos + Vector3(0, 0.55, 0) + fwd * look, true)
-	var high_hit := _ray(pos + Vector3(0, 1.7, 0), pos + Vector3(0, 1.7, 0) + fwd * 1.6, false)
+	var low_hit := _ray(pos + Vector3(0, 0.55, 0), pos + Vector3(0, 0.55, 0) + (fwd + rise) * look, true)
+	var high_hit := _ray(pos + Vector3(0, 1.7, 0), pos + Vector3(0, 1.7, 0) + (fwd + rise) * 1.6, false)
 	var edge := 0.7 if over_void else 1.5
 	var ground_ahead := _ray(pos + fwd * edge + Vector3.UP * 0.5, pos + fwd * edge + Vector3.DOWN * 2.0, false)
 	var ground_below := _ray(pos + Vector3.UP * 0.3, pos + Vector3.DOWN * 4.0, false)
@@ -297,7 +400,7 @@ func _ai_think(dt: float) -> Array:
 	if is_on_floor():
 		if low_hit or not ground_ahead or (high_hit and stats["fly"]):
 			jp = true
-	elif air_jumps_left > 0 and velocity.y < 0.0 and pos.y < -0.3 and not ground_below:   # salto de rescate
+	elif air_jumps_left > 0 and velocity.y < 0.0 and pos.y < level.floor_y(d) - 0.6 and not ground_below:   # salto de rescate
 		jp = true
 	if stats["fly"]:
 		if low_hit or high_hit:
@@ -305,7 +408,13 @@ func _ai_think(dt: float) -> Array:
 		ai_fly_hold -= dt
 		jh = ai_fly_hold > 0.0 or (not ground_far) or (not is_on_floor() and not ground_below)
 
-	# 4) atascado: salta y cambia de carril
+	# 4) empujar de vez en cuando a quien tenga delante (nunca junto a un vacio)
+	ai_push_t -= dt
+	if ai_push_t <= 0.0 and not over_void and is_on_floor() and _push_target() != null:
+		push()
+		ai_push_t = randf_range(3.5, 8.0)
+
+	# 5) atascado: salta y cambia de carril
 	ai_stuck_t += dt
 	if d > ai_last_d + 0.8:
 		ai_last_d = d

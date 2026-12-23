@@ -1,19 +1,22 @@
 extends Control
-## Portada: "Juegos Tomas" + tarjeta RUN ANIMALS. Clic, toque, Enter o Espacio para empezar la carrera.
+## Portada: "Juegos Tomas" + tarjeta RUN ANIMALS. Se elige la etapa con un toque / clic o con 1-3 (Enter o Espacio = etapa 1).
 
 const Icons := preload("res://scripts/ui/animal_icons.gd")
 const Animals := preload("res://scripts/actors/animals.gd")
+const Level := preload("res://scripts/world/level_data.gd")
+const STAGE_COLORS := [Color(1.0, 0.45, 0.65), Color(0.3, 0.72, 0.4), Color(0.35, 0.55, 0.98)]
 const INK := Color(0.2, 0.06, 0.38)
 
 var t := 0.0
 var font: Font
 var _going := false
+var _btns: Array = []
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	if "autotest" in OS.get_cmdline_user_args():
-		_start.call_deferred()
+		_start.call_deferred(Game.stage)
 
 
 func _process(dt: float) -> void:
@@ -21,18 +24,26 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
-func _start() -> void:
+func _start(stage: int) -> void:
 	if _going:
 		return
 	_going = true
+	Game.stage = stage
+	Sfx.play("click")
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed):
-		_start()
-	elif e is InputEventKey and e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-		_start()
+		var p: Vector2 = make_input_local(e).position
+		for i in _btns.size():
+			if (_btns[i] as Rect2).has_point(p):
+				_start(i)
+	elif e is InputEventKey and e.pressed:
+		if e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			_start(0)
+		elif e.keycode >= KEY_1 and e.keycode < KEY_1 + Level.COUNT:
+			_start(e.keycode - KEY_1)
 
 
 func _text(s: String, pos: Vector2, fs: float, col: Color, outline := 0.0) -> void:
@@ -82,18 +93,23 @@ func _draw() -> void:
 		draw_circle(pos, 50.0 * u, Animals.DATA[kind]["color"])
 		Icons.draw(self, kind, pos, 36.0 * u)
 		_text(Animals.DATA[kind]["skill"], Vector2(pos.x, card.position.y + 318.0 * u), minf(18.0 * u, gap / 6.5), INK)
-	var pulse := 1.0 + sin(t * 4.0) * 0.04
-	var bw := 330.0 * u * pulse
-	var bh := 70.0 * u * pulse
-	var btn := Rect2(cx - bw * 0.5, card.end.y - 95.0 * u - bh * 0.5 + 35.0 * u, bw, bh)
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = Color(1.0, 0.5, 0.15)
-	bsb.set_corner_radius_all(int(bh * 0.5))
-	bsb.set_border_width_all(int(5.0 * u))
-	bsb.border_color = Color.WHITE
-	draw_style_box(bsb, btn)
-	_text("¡A CORRER!", btn.get_center() + Vector2(0, 13.0 * u), 38.0 * u, Color.WHITE, 8.0 * u)
-	_text("Toca o haz clic para jugar", Vector2(cx, card.end.y + 44.0 * u), 22.0 * u, Color.WHITE, 6.0 * u)
+	# un boton por etapa
+	_btns.clear()
+	var m := 20.0 * u
+	var bw := (cw - m * (Level.COUNT + 1)) / Level.COUNT
+	for i in Level.COUNT:
+		var pulse := 1.0 + sin(t * 4.0 - i * 0.9) * 0.02
+		var btn := Rect2(card.position.x + m + i * (bw + m), card.end.y - 104.0 * u, bw, 84.0 * u)
+		_btns.append(btn)
+		var bsb := StyleBoxFlat.new()
+		bsb.bg_color = STAGE_COLORS[i]
+		bsb.set_corner_radius_all(int(24.0 * u))
+		bsb.set_border_width_all(int(4.0 * u))
+		bsb.border_color = Color(1.0, 0.85, 0.3)
+		draw_style_box(bsb, btn.grow((pulse - 1.0) * bw * 0.5))
+		_text("ETAPA %d" % (i + 1), btn.get_center() + Vector2(0, -8.0 * u), minf(20.0 * u, bw / 8.0), Color.WHITE, 5.0 * u)
+		_text(Level.NAMES[i], btn.get_center() + Vector2(0, 24.0 * u), minf(28.0 * u, bw / 7.0), Color.WHITE, 7.0 * u)
+	_text("Elige una etapa para empezar", Vector2(cx, card.end.y + 44.0 * u), 22.0 * u, Color.WHITE, 6.0 * u)
 	var ver := "v" + str(ProjectSettings.get_setting("application/config/version", "0.1"))
 	var vw := font.get_string_size(ver, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * u)).x
 	draw_string(font, Vector2(size.x - vw - 10.0 * u, size.y - 10.0 * u), ver, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * u), Color(1, 1, 1, 0.8))

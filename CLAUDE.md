@@ -3,7 +3,7 @@
 Juego de carreras 3D estilo show de obstáculos, hecho en **Godot 4.3** (renderer GL Compatibility), exportado a **Web sin threads**.
 Un niño corre contra 4 rivales (IA) y en cualquier momento puede **transformarse en un animal** y adquirir su velocidad y habilidad:
 niño (equilibrado), perro (el más rápido), gato (doble salto, casi no lo empujan), mono (trepa muros, salta alto), pájaro (vuela).
-Versión actual: **v0.2.1 (MVP: carrera 1, niños con el diseño de referencia)**.
+Versión actual: **v0.3.0 (3 etapas: carrera, subida y círculo; sonidos y empujones)**.
 
 ## Reglas de trabajo (siempre)
 - Responde en **español**.
@@ -39,7 +39,7 @@ $env:GODOT = "C:\Users\56982\Downloads\Godot_v4.3-stable_win64_console.exe"
 & $env:GODOT --headless --path proyecto-godot --import
 
 # Carrera automática sin ventana: los 5 corredores con IA; imprime posiciones cada 5 s, las caídas y el resultado
-& $env:GODOT --headless --path proyecto-godot --fixed-fps 60 -- autotest
+& $env:GODOT --headless --path proyecto-godot --fixed-fps 60 -- autotest etapa=1   # etapa=1, 2 o 3 (desde=212: metro de salida)
 
 # Exportar a juego-web\ (nombres con hash, wasm partido en 2, _headers)
 py proyecto-godot\tools\export_web.py $env:GODOT
@@ -57,17 +57,17 @@ Los "ERROR: Parameter "m" is null (mesh_get_surface_count)" del modo `--headless
 
 ## Estructura de `proyecto-godot/`
 - `scenes/` y `scripts/` con las mismas carpetas (`actors`, `ui`, `world`). Escena principal: `scenes/ui/title.tscn`; carrera: `scenes/main.tscn`.
-- Todo el arte 3D es **procedural** (cajas, esferas, cápsulas) por ahora: no hay sprites ni modelos importados. `assets/` queda para modelos/sonidos futuros.
+- Todo el arte 3D es **procedural** (cajas, esferas, cápsulas) por ahora: no hay sprites ni modelos importados. `assets/audio/` trae los sonidos (generados con `tools/build_audio.py`).
 - `tools/` (lleva `.gdignore`): `export_web.py`, `preview_kids.gd` (foto de los 5 niños para revisar su diseño; requiere ventana, no `--headless`).
 - Diseño de los niños en `scripts/actors/kids.gd` (el jugador es `PLAYER = "gafas"`).
 
 ## Diseño (resumen)
-- La pista avanza hacia **-Z**; `d = -z` es la distancia recorrida. Datos en `scripts/world/level_data.gd` (tramos, animal recomendado, META a 410 m).
-- Tramos: salida, vallas, barras giratorias, muro (escaleras a los lados; el mono trepa), plataformas sobre el vacío, empujadores, sprint final.
+- Coordenadas de pista: `d` = metros recorridos, `x` = lateral; `level.world()` / `level.track_of()` convierten. Datos de las 3 etapas en `scripts/world/level_data.gd`. No usar `-z` como distancia (la etapa 3 es un círculo).
+- Tramos de la etapa 1: salida, vallas, barras giratorias, muro (escaleras a los lados; el mono trepa), plataformas sobre el vacío, empujadores, sprint final.
 - Animales: tabla en `scripts/actors/animals.gd` (velocidad, salto, saltos extra, trepar, volar, empujón). Cambiar de animal tiene 1,5 s de espera.
 - Capas de física: 1 = mundo sólido, 2 = corredores, 3 = obstáculos que empujan (Area3D que llaman `knock()`).
-- Caer por debajo de y = -14 te devuelve al inicio del tramo (checkpoint).
-- Controles: WASD/flechas mover, Espacio saltar (pájaro: mantener para volar), 1-5 elegir animal, Q/E anterior/siguiente, Enter/R otra carrera. Celular: joystick (mitad izquierda), botón SALTO/VOLAR y tocar los animales abajo.
+- Caer 14 m por debajo de la pista te devuelve al inicio del tramo (checkpoint).
+- Controles: WASD/flechas mover, Espacio saltar (pájaro: mantener para volar), 1-5 elegir animal, Q/E anterior/siguiente, F empujar, M sonido, Enter etapa siguiente, R repetir. Celular: joystick (mitad izquierda), botones SALTO/VOLAR y EMPUJAR, y tocar los animales abajo.
 - El HUD se dibuja en `_draw` (`scripts/ui/hud.gd`) y escala con `u = lado menor / 720` (stretch `canvas_items` + aspect `expand`).
 
 ## Trampas conocidas

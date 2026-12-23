@@ -1,5 +1,5 @@
 extends Node3D
-## Carrera 1: crea al jugador y 4 rivales, cuenta regresiva, posiciones, camara y fin de carrera.
+## Carrera de la etapa elegida (Game.stage): crea al jugador y 4 rivales, cuenta regresiva, posiciones, camara y fin de carrera.
 
 const RacerScene := preload("res://scenes/actors/racer.tscn")
 const Level := preload("res://scripts/world/level_data.gd")
@@ -14,12 +14,12 @@ const RIVALS := [
 	["gorro", 0.9, 0.7],
 	["trenzas", 0.87, 0.6],
 ]
-const MAX_TIME := 200.0
 
 @onready var cam: Camera3D = $Camera3D
 @onready var track: Node3D = $Track
 @onready var hud: Control = $HUD/Overlay
 
+var level: RefCounted        # datos de la etapa (scripts/world/level_data.gd)
 var racers: Array = []
 var player: CharacterBody3D
 var state := "countdown"      # countdown -> race -> done
@@ -36,6 +36,7 @@ var _log_t := 0.0
 
 func _ready() -> void:
 	_bind()
+	level = track.level
 	autotest = "autotest" in OS.get_cmdline_user_args()
 	var lanes := [-5.0, -2.5, 0.0, 2.5, 5.0]
 	var slots := [2, 0, 1, 3, 4]
@@ -43,7 +44,8 @@ func _ready() -> void:
 	for i in RIVALS.size():
 		var r: Array = RIVALS[i]
 		_spawn(r[0], false, lanes[slots[i + 1]], r[1], r[2])
-	cam.global_position = player.global_position + Vector3(0.0, 5.0, 9.0)
+	Sfx.listener = player
+	cam.global_position = level.world(player.dist - 9.0, player.lat, player.global_position.y + 5.0)
 	hud.main = self
 	_rank()
 
@@ -59,9 +61,10 @@ func _spawn(kid: String, is_player: bool, x: float, skill: float, smart: float) 
 	r.ai_lane = x
 	r.ai_skill = skill
 	r.ai_smart = smart
+	r.level = level
+	r.add_to_group("racers")
 	add_child(r)
-	r.global_position = Vector3(x, 0.1, -6.0)
-	r.checkpoint = Vector3(0.0, 0.2, -6.0)
+	r.place_at(Game.from_d, x)
 	racers.append(r)
 	return r
 
@@ -70,7 +73,7 @@ func _bind() -> void:
 	var keys := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
-		"jump": [KEY_SPACE], "restart": [KEY_ENTER, KEY_KP_ENTER, KEY_R],
+		"jump": [KEY_SPACE], "push": [KEY_F], "restart": [KEY_R], "next": [KEY_ENTER, KEY_KP_ENTER],
 		"animal_1": [KEY_1, KEY_KP_1], "animal_2": [KEY_2, KEY_KP_2], "animal_3": [KEY_3, KEY_KP_3],
 		"animal_4": [KEY_4, KEY_KP_4], "animal_5": [KEY_5, KEY_KP_5],
 		"animal_prev": [KEY_Q], "animal_next": [KEY_E],
@@ -92,15 +95,54 @@ func player_choose(i: int) -> void:
 
 
 func restart() -> void:
+	Sfx.play("click")
 	get_tree().reload_current_scene()
+
+
+func can_advance() -> bool:
+	return player.finished
+
+
+## Boton principal de los resultados: etapa siguiente; tras la ultima, la portada; si no llego, repetir.
+func next_stage() -> void:
+	if not can_advance():
+		restart()
+		return
+	Sfx.play("click")
+	if Game.stage + 1 < Level.COUNT:
+		Game.stage += 1
+		get_tree().reload_current_scene()
+	else:
+		go_title()
+
+
+func go_title() -> void:
+	Game.stage = 0
+	get_tree().change_scene_to_file("res://scenes/ui/title.tscn")
+
+
+## Avance para el portal: cuenta los tramos de las 3 etapas seguidas.
+func _portal(sec: int, text: String, complete := false) -> void:
+	var before := 0
+	var total := 0
+	for i in Level.COUNT:
+		var n: int = Level.make(i).sections.size()
+		total += n
+		if i < Game.stage:
+			before += n
+	Portal.avance(before + sec, total, "Etapa %d · %s" % [Game.stage + 1, text], complete)
 
 
 func _process(dt: float) -> void:
 	match state:
 		"countdown":
+			var before := int(ceil(countdown))
 			countdown -= dt
+			if int(ceil(countdown)) < before and countdown > 0.0:
+				Sfx.play("count")
 			if countdown <= 0.0:
 				state = "race"
+				Sfx.play("go")
 				for r in racers:
 					r.can_move = true
 		"race", "done":
@@ -109,23 +151,26 @@ func _process(dt: float) -> void:
 		done_t += dt
 
 	for r in racers:
-		if not r.finished and -r.global_position.z >= Level.FINISH_D:
+		if not r.finished and r.dist >= level.finish_d:
 			finish_count += 1
 			r.finish(race_time, finish_count)
 			if r == player:
 				state = "done"
 				track.burst_confetti()
-				Portal.avance(Level.SECTIONS.size(), Level.SECTIONS.size(), "Carrera 1 · %d.º lugar" % finish_count, true)
-	if state == "race" and race_time > MAX_TIME:
+				Sfx.play("win" if finish_count == 1 else "finish")
+				_portal(level.sections.size(), "%d.º lugar" % finish_count, Game.stage == Level.COUNT - 1)
+	if state == "race" and race_time > level.max_time:
 		state = "done"
 	_rank()
 
 	# entrada a un tramo nuevo -> cartel con la pista del animal recomendado
-	var sec := Level.section_at(-player.global_position.z)
-	if sec != player_section:
+	var sec: int = level.section_at(player.dist)
+	if sec > player_section:
 		player_section = sec
+		if sec > 0 and state == "race":
+			Sfx.play("section", -6.0)
 		if state != "done":
-			Portal.avance(sec + 1, Level.SECTIONS.size(), "Carrera 1 · " + String(Level.SECTIONS[sec]["name"]).capitalize())
+			_portal(sec + 1, String(level.sections[sec]["name"]).capitalize())
 		banner_t = 0.0
 	banner_t += dt
 
@@ -137,8 +182,13 @@ func _process(dt: float) -> void:
 			var cur := Animals.ORDER.find(player.animal)
 			var step := 1 if Input.is_action_just_pressed("animal_next") else -1
 			player_choose(posmod(cur + step, Animals.ORDER.size()))
-	elif done_t > 1.2 and Input.is_action_just_pressed("restart"):
-		restart()
+	elif done_t > 1.2:
+		if Input.is_action_just_pressed("next"):
+			next_stage()
+			return
+		if Input.is_action_just_pressed("restart"):
+			restart()
+			return
 
 	_camera(dt)
 	if autotest:
@@ -152,7 +202,7 @@ func _rank() -> void:
 			return a.finished
 		if a.finished:
 			return a.place < b.place
-		return -a.global_position.z > -b.global_position.z)
+		return a.dist > b.dist)
 
 
 func player_place() -> int:
@@ -167,10 +217,12 @@ func _camera(dt: float) -> void:
 	var back := 6.8 if portrait else 8.5
 	var high := 4.4 if portrait else 5.2
 	var target := player.global_position
-	target.y = maxf(target.y, -4.0)
-	var desired := target + Vector3(target.x * -0.25, high, back)
+	var d: float = player.dist
+	var x: float = player.lat
+	target.y = maxf(target.y, level.floor_y(d) - 4.0)
+	var desired: Vector3 = level.world(d - back, x * 0.75, target.y + high)
 	cam.global_position = cam.global_position.lerp(desired, 1.0 - exp(-6.0 * dt))
-	cam.look_at(target + Vector3(-target.x * 0.15, 1.0, -5.0))
+	cam.look_at(level.world(d + 5.0, x * 0.85, target.y + 1.0 + level.slope(d) * 5.0))
 
 
 func _autotest_log(dt: float) -> void:
@@ -179,12 +231,12 @@ func _autotest_log(dt: float) -> void:
 		_log_t = 0.0
 		var parts := []
 		for r in racers:
-			parts.append("%s:%s d=%.0f y=%.1f caidas=%d%s" % [r.racer_name, r.animal, -r.global_position.z, r.global_position.y, r.falls, " META" if r.finished else ""])
+			parts.append("%s:%s d=%.0f y=%.1f caidas=%d%s" % [r.racer_name, r.animal, r.dist, r.global_position.y, r.falls, " META" if r.finished else ""])
 		print("[t=%.0f] " % race_time, " | ".join(parts))
 	var all_done := true
 	for r in racers:
 		all_done = all_done and r.finished
-	if all_done or race_time > 150.0:
+	if all_done or race_time > level.max_time:
 		for r in ranking:
-			print("RESULTADO %d. %s %s (%.1f s, caidas %d)" % [ranking.find(r) + 1, r.racer_name, "META" if r.finished else "sin terminar d=%.0f" % (-r.global_position.z), r.finish_time, r.falls])
+			print("RESULTADO %d. %s %s (%.1f s, caidas %d)" % [ranking.find(r) + 1, r.racer_name, "META" if r.finished else "sin terminar d=%.0f" % (r.dist), r.finish_time, r.falls])
 		get_tree().quit()

@@ -10,7 +10,7 @@ Uso (desde la raiz del repositorio):  py proyecto-godot/tools/export_web.py [rut
 - El motor exige "Secure Context" (HTTPS o localhost); se quita esa comprobacion para poder abrir el juego en el
   celular por http://IP-DE-TU-PC:8060 (build sin hilos, no lo necesita).
 """
-import hashlib, json, os, re, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(os.path.dirname(ROOT), 'juego-web')
@@ -72,7 +72,15 @@ shim = '''<script>
 # viewport para celulares (sin zoom) y fondo acorde al juego mientras carga
 meta = '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">\n'
 html = re.sub(r'<meta name="viewport"[^>]*>\n?', '', html)
-html = html.replace('</head>', meta + shim + '</head>', 1)
+# respaldo de audio para http://IP en el celular (sin AudioWorklet) + los wav que usa
+shutil.rmtree(os.path.join(OUT, 'audio'), ignore_errors=True)
+os.makedirs(os.path.join(OUT, 'audio'))
+for dp, _, fs in os.walk(os.path.join(ROOT, 'assets', 'audio')):
+    for f in fs:
+        if f.endswith('.wav'):
+            shutil.copy(os.path.join(dp, f), os.path.join(OUT, 'audio', f))
+fb = '<script>\n' + open(os.path.join(ROOT, 'tools', 'web', 'audio_fallback.js'), encoding='utf-8').read() + '\n</script>\n'
+html = html.replace('</head>', meta + shim + fb + '</head>', 1)
 
 m = re.search(r'const GODOT_CONFIG = (\{.*?\});', html)
 cfg = json.loads(m.group(1))

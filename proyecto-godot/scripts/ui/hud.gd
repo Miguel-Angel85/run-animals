@@ -1,6 +1,7 @@
 extends Control
 ## HUD dibujado en _draw: posicion, tiempo, barra de progreso, cartel del tramo, selector de animales,
 ## energia de vuelo, cuenta regresiva, resultados y controles tactiles (joystick + SALTO).
+## energia de vuelo, vueltas, silencio y boton EMPUJAR.
 ## Todo escala con u = lado menor / 720, asi se ve bien en PC, celular horizontal y vertical.
 
 const Animals := preload("res://scripts/actors/animals.gd")
@@ -17,7 +18,9 @@ var joy_index := -1
 var joy_center := Vector2.ZERO
 var joy_pos := Vector2.ZERO
 var jump_index := -1
+var push_index := -1
 var results_btn := Rect2()
+var repeat_btn := Rect2()
 var version := ""
 
 
@@ -71,6 +74,18 @@ func _jump_center() -> Vector2:
 	return Vector2(size.x - r - 34.0 * u, size.y - r - 34.0 * u)
 
 
+func _push_radius() -> float:
+	return 58.0 * _u()
+
+
+func _push_center() -> Vector2:
+	return _jump_center() + (Vector2(-20.0, -165.0) if _portrait() else Vector2(-10.0, -160.0)) * _u()
+
+
+func _mute_center() -> Vector2:
+	return Vector2(size.x - 40.0 * _u(), (128.0 if _portrait() else 44.0) * _u())
+
+
 func _joy_home() -> Vector2:
 	var u := _u()
 	if _portrait():
@@ -92,6 +107,9 @@ func _input(e: InputEvent) -> void:
 			if p.distance_to(_jump_center()) < _jump_radius() * 1.25:
 				jump_index = e.index
 				Input.action_press("jump")
+			elif p.distance_to(_push_center()) < _push_radius() * 1.2:
+				push_index = e.index
+				Input.action_press("push")
 			elif p.x < size.x * 0.6 and joy_index == -1:
 				joy_index = e.index
 				joy_center = p
@@ -100,6 +118,9 @@ func _input(e: InputEvent) -> void:
 			if e.index == jump_index:
 				jump_index = -1
 				Input.action_release("jump")
+			if e.index == push_index:
+				push_index = -1
+				Input.action_release("push")
 			if e.index == joy_index:
 				joy_index = -1
 				_set_joy(Vector2.ZERO)
@@ -116,9 +137,16 @@ func _input(e: InputEvent) -> void:
 
 ## Toque o clic en un boton (animales o "otra carrera"). Devuelve true si lo uso.
 func _tap(p: Vector2) -> bool:
-	if main.state == "done" and main.done_t > 1.2 and results_btn.has_point(p):
-		main.restart()
+	if p.distance_to(_mute_center()) < 34.0 * _u():
+		Sfx.toggle_mute()
 		return true
+	if main.state == "done" and main.done_t > 1.2:
+		if results_btn.has_point(p):
+			main.next_stage()
+			return true
+		if repeat_btn.has_point(p):
+			main.restart()
+			return true
 	var rects := _slot_rects()
 	for i in rects.size():
 		if (rects[i] as Rect2).grow(6.0 * _u()).has_point(p):
@@ -174,6 +202,7 @@ func _draw() -> void:
 		return
 	var u := _u()
 	_draw_top(u)
+	_draw_mute(u)
 	_draw_banner(u)
 	_draw_slots(u)
 	if touch_mode:
@@ -182,7 +211,7 @@ func _draw() -> void:
 	if main.state == "done" and main.done_t > 1.2:
 		_draw_results(u)
 	if touch_mode:
-		_text(version, Vector2(size.x - 10.0 * u, 26.0 * u), 18.0 * u, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_RIGHT, 4.0 * u)
+		_text(version, Vector2(size.x - 80.0 * u, 26.0 * u) if not _portrait() else Vector2(size.x - 10.0 * u, 84.0 * u), 18.0 * u, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_RIGHT, 4.0 * u)
 	else:
 		_text(version, Vector2(size.x - 10.0 * u, size.y - 10.0 * u), 18.0 * u, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_RIGHT, 4.0 * u)
 
@@ -211,19 +240,37 @@ func _draw_top(u: float) -> void:
 	var y := 40.0 * u
 	_panel(Rect2(x0 - 14.0 * u, y - 16.0 * u, bw + 28.0 * u, 32.0 * u), Color(0.15, 0.05, 0.35, 0.55), 16.0 * u)
 	draw_line(Vector2(x0, y), Vector2(x0 + bw, y), Color(1, 1, 1, 0.6), 4.0 * u)
-	for i in range(1, Level.SECTIONS.size()):
-		var sx: float = x0 + bw * float(Level.SECTIONS[i]["from"]) / Level.FINISH_D
+	for i in range(1, main.level.sections.size()):
+		var sx: float = x0 + bw * float(main.level.sections[i]["from"]) / main.level.finish_d
 		draw_line(Vector2(sx, y - 7.0 * u), Vector2(sx, y + 7.0 * u), Color(1, 1, 1, 0.5), 2.0 * u)
 	for k in 4:   # banderita a cuadros
 		draw_rect(Rect2(x0 + bw + (k % 2) * 6.0 * u, y - 10.0 * u + (k / 2) * 6.0 * u, 6.0 * u, 6.0 * u), Color.WHITE if (k + k / 2) % 2 == 0 else Color.BLACK)
 	for r in main.racers:
 		if r == main.player:
 			continue
-		var f := clampf(-r.global_position.z / Level.FINISH_D, 0.0, 1.0)
+		var f := clampf(r.dist / main.level.finish_d, 0.0, 1.0)
 		draw_circle(Vector2(x0 + bw * f, y), 8.0 * u, r.color)
-	var pf := clampf(-main.player.global_position.z / Level.FINISH_D, 0.0, 1.0)
+	var pf := clampf(main.player.dist / main.level.finish_d, 0.0, 1.0)
 	draw_circle(Vector2(x0 + bw * pf, y), 12.0 * u, Color.WHITE)
 	draw_circle(Vector2(x0 + bw * pf, y), 9.0 * u, main.player.color)
+	var title := "ETAPA %d: %s" % [Game.stage + 1, main.level.name]
+	if main.level.laps > 1:
+		title += "    VUELTA %d / %d" % [main.level.lap_at(main.player.dist), main.level.laps]
+	_text(title, Vector2(size.x * 0.5, 82.0 * u), 22.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
+
+
+## Boton de parlante (tecla M).
+func _draw_mute(u: float) -> void:
+	var c := _mute_center()
+	draw_circle(c, 26.0 * u, Color(0.15, 0.05, 0.35, 0.6))
+	draw_rect(Rect2(c + Vector2(-14, -5) * u, Vector2(8, 10) * u), Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -5) * u, c + Vector2(2, -13) * u, c + Vector2(2, 13) * u, c + Vector2(-7, 5) * u]), Color.WHITE)
+	if Sfx.muted:
+		draw_line(c + Vector2(6, -6) * u, c + Vector2(17, 6) * u, Color(1.0, 0.4, 0.4), 4.0 * u)
+		draw_line(c + Vector2(17, -6) * u, c + Vector2(6, 6) * u, Color(1.0, 0.4, 0.4), 4.0 * u)
+	else:
+		draw_arc(c + Vector2(3, 0) * u, 6.0 * u, -0.9, 0.9, 10, Color.WHITE, 3.0 * u)
+		draw_arc(c + Vector2(3, 0) * u, 12.0 * u, -0.9, 0.9, 12, Color.WHITE, 3.0 * u)
 
 
 func _draw_banner(u: float) -> void:
@@ -231,7 +278,7 @@ func _draw_banner(u: float) -> void:
 	if t > 4.5 or main.state == "done" or main.player_section <= 0:
 		return
 	var a := clampf(minf(t * 5.0, (4.5 - t) * 2.0), 0.0, 1.0)
-	var sec: Dictionary = Level.SECTIONS[main.player_section]
+	var sec: Dictionary = main.level.sections[main.player_section]
 	var y := 112.0 * u if not _portrait() else 150.0 * u
 	var hw := minf(size.x * 0.46, 420.0 * u)
 	_panel(Rect2(size.x * 0.5 - hw, y - 6.0 * u, hw * 2.0, 92.0 * u), Color(0.15, 0.05, 0.35, 0.6 * a), 20.0 * u)
@@ -242,8 +289,8 @@ func _draw_banner(u: float) -> void:
 func _draw_slots(u: float) -> void:
 	var rects := _slot_rects()
 	var pl = main.player
-	var rec_sec := Level.section_at(-pl.global_position.z + 8.0)
-	var rec: String = Level.SECTIONS[rec_sec]["best"]
+	var rec_sec: int = main.level.section_at(pl.dist + 8.0)
+	var rec: String = main.level.sections[rec_sec]["best"]
 	var s: float = (rects[0] as Rect2).size.x
 	# energia de vuelo del pajaro
 	if pl.stats.get("fly", false):
@@ -290,6 +337,12 @@ func _draw_touch(u: float) -> void:
 	draw_arc(jc, jr, 0.0, TAU, 40, Color(1, 1, 1, 0.9), 4.0 * u)
 	var label := "VOLAR" if main.player.stats.get("fly", false) else "SALTO"
 	_text(label, jc + Vector2(0, 10.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
+	var pc := _push_center()
+	var pr := _push_radius()
+	var ready_p: bool = main.player.push_cd <= 0.0
+	draw_circle(pc, pr, Color(1.0, 0.35, 0.5, 0.75 if push_index != -1 else (0.55 if ready_p else 0.25)))
+	draw_arc(pc, pr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - main.player.push_cd / Racer.PUSH_COOLDOWN), 36, Color(1, 1, 1, 0.9), 4.0 * u)
+	_text("EMPUJAR", pc + Vector2(0, 7.0 * u), 21.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
 	var c := joy_center if joy_index != -1 else _joy_home()
 	var k := joy_pos if joy_index != -1 else c
 	var rad := 85.0 * u
@@ -312,7 +365,7 @@ func _draw_center(u: float) -> void:
 	elif main.state == "race" and main.race_time < 0.9:
 		_text("¡YA!", Vector2(c.x, c.y), 160.0 * u, Color(0.5, 1.0, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 18.0 * u)
 	elif main.state == "race" and main.race_time < 7.0 and not touch_mode:
-		_text("Mover: WASD / flechas    Saltar: Espacio (pajaro: mantener para volar)    Animal: 1-5, Q / E", Vector2(c.x, size.y - 160.0 * u), 20.0 * u, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
+		_text("Mover: WASD / flechas    Saltar: Espacio (pajaro: mantener para volar)    Empujar: F    Animal: 1-5, Q / E    Sonido: M", Vector2(c.x, size.y - 178.0 * u), minf(20.0 * u, size.x / 58.0), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
 	if main.state == "done" and main.done_t <= 1.2 and main.player.finished:
 		_text("¡LLEGASTE %dº!" % main.player.place, Vector2(c.x, c.y - 40.0 * u), 96.0 * u, Color(1.0, 0.9, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 16.0 * u)
 
@@ -339,9 +392,21 @@ func _draw_results(u: float) -> void:
 		_text("TÚ" if rc == main.player else rc.racer_name, Vector2(r.position.x + 182.0 * u, ry + 36.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 5.0 * u)
 		var tt := _fmt_time(rc.finish_time) if rc.finished else "corriendo..."
 		_text(tt, Vector2(r.end.x - 36.0 * u, ry + 36.0 * u), 26.0 * u, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 5.0 * u)
-	var bw := 320.0 * u
-	results_btn = Rect2(size.x * 0.5 - bw * 0.5, r.end.y - 78.0 * u, bw, 58.0 * u)
+	# botones: seguir a la etapa siguiente (principal) y repetir
+	var next: bool = main.can_advance()
+	var label := "REPETIR"
+	if next:
+		label = "SIGUIENTE ETAPA" if Game.stage + 1 < Level.COUNT else "VOLVER AL INICIO"
+	var bw := (w - 60.0 * u) * (0.62 if next else 0.7)
+	var bw2 := (w - 60.0 * u) - bw
+	var by := r.end.y - 78.0 * u
+	results_btn = Rect2(r.position.x + 24.0 * u, by, bw, 58.0 * u) if next else Rect2(size.x * 0.5 - bw * 0.5, by, bw, 58.0 * u)
 	_panel(results_btn, Color(1.0, 0.5, 0.15), 29.0 * u, 4.0 * u, Color.WHITE)
-	_text("OTRA CARRERA", results_btn.get_center() + Vector2(0, 11.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
+	_text(label, results_btn.get_center() + Vector2(0, 10.0 * u), 28.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
+	repeat_btn = Rect2()
+	if next:
+		repeat_btn = Rect2(results_btn.end.x + 12.0 * u, by, bw2, 58.0 * u)
+		_panel(repeat_btn, Color(0.45, 0.35, 0.85), 29.0 * u, 4.0 * u, Color.WHITE)
+		_text("REPETIR", repeat_btn.get_center() + Vector2(0, 10.0 * u), 26.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
 	if not touch_mode:
-		_text("(Enter)", Vector2(size.x * 0.5, r.end.y + 30.0 * u), 20.0 * u, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 4.0 * u)
+		_text("Enter: %s    R: repetir" % label.to_lower(), Vector2(size.x * 0.5, r.end.y + 30.0 * u), 20.0 * u, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 4.0 * u)

@@ -67,7 +67,7 @@ func _physics_process(dt: float) -> void:
 	block.position.x = x
 	for b in area.get_overlapping_bodies():
 		if b.has_method("knock"):
-			var side := signf(b.global_position.x - block.global_position.x)
+			var side := signf(to_local(b.global_position).x - block.position.x)
 			if side == 0.0:
 				side = 1.0
-			b.knock(Vector3(side * (7.0 + absf(vx) * 0.4), 5.0, 2.5))
+			b.knock(global_basis * Vector3(side * (7.0 + absf(vx) * 0.4), 5.0, 2.5))

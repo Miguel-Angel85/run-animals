@@ -5,13 +5,15 @@
 proyecto-godot/
 ├── project.godot            1280x720, stretch canvas_items + expand (responsivo), renderer Compatibility
 ├── export_presets.cfg       preset Web -> ../juego-web/index.html (sin threads)
-├── assets/                  (vacío por ahora: el arte es procedural)
+├── assets/audio/            sfx/ y music/ (.wav generados por tools/build_audio.py); el arte 3D es procedural
 ├── scenes/
-│   ├── main.tscn            carrera 1 (Track + Camera3D + HUD; los corredores se crean en main.gd)
+│   ├── main.tscn            carrera de la etapa elegida (Track + Camera3D + HUD; los corredores se crean en main.gd)
 │   ├── actors/racer.tscn    CharacterBody3D + capsula + Model (animal_model.gd) + Label3D con el nombre
 │   ├── ui/                  title.tscn (portada), hud.tscn (CanvasLayer + Overlay)
 │   └── world/               track.tscn (cielo, sol, pista), sweeper.tscn (barra giratoria), pusher.tscn (empujador)
 ├── scripts/
+│   ├── game.gd              autoload Game: etapa elegida
+│   ├── audio/sfx.gd         autoload Sfx: efectos, música y silencio
 │   ├── main.gd              spawn, cuenta regresiva, posiciones, llegada, camara, autotest, teclas (_bind)
 │   ├── actors/
 │   │   ├── animals.gd       tabla de animales (velocidad, salto, habilidades)
@@ -19,12 +21,21 @@ proyecto-godot/
 │   │   ├── animal_model.gd  modelos 3D de niño (segun kids.gd)/perro/gato/mono/pájaro con figuras + animacion
 │   │   └── racer.gd         fisica, salto, doble salto, vuelo, trepar, empujones, checkpoints, IA de rivales
 │   ├── ui/                  hud.gd (dibujado en _draw + controles tactiles), title.gd, animal_icons.gd (caritas 2D)
-│   └── world/               level_data.gd (tramos y constantes), track.gd (construye la pista), sweeper.gd, pusher.gd
-└── tools/                   NO entra al juego (.gdignore): export_web.py, preview_kids.gd (foto de los niños:
+│   └── world/               level_data.gd (datos y geometría de las 3 etapas), track.gd (construye la pista),
+│                            sweeper.gd, pusher.gd, balls.gd (bolas), bob_pad.gd (plataformas que flotan)
+└── tools/                   NO entra al juego (.gdignore): export_web.py, build_audio.py (sonidos; requiere numpy),
+                             web/audio_fallback.js (audio al abrir por http://IP), preview_kids.gd (foto de los niños:
                              & $env:GODOT --path proyecto-godot -s tools/preview_kids.gd -- C:/ruta/kids.png)
 ```
 
-## Tramos (scripts/world/level_data.gd, d = metros recorridos)
+## Etapas (scripts/world/level_data.gd)
+Todo usa coordenadas de pista: `d` = metros recorridos, `x` = lateral. `world(d, x, y)` y `track_of(pos)` convierten a / desde el mundo,
+así la IA, la cámara y el HUD sirven igual en recta, subida o círculo. Cada etapa define `sections`, `profile` (alturas), `floors`, `voids` e `items`.
+- Etapa 2 (META a 410 m, sube 56 m): rampa 22, escalones 90, bolas 141, plataformas 217, muro 278, barras 304, cima 349.
+- Etapa 3 (radio 45 m, 2 vueltas de 283 m): vallas 30, barras 88, huecos 145, empujadores 195, curva final 248.
+- Probar una etapa sola: `-- autotest etapa=2 desde=212` (`desde` = metro de salida, opcional).
+
+## Tramos de la etapa 1 (d = metros recorridos)
 | d | tramo | animal recomendado |
 |---|---|---|
 | 0 | salida | perro |

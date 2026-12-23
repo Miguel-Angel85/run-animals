@@ -388,3 +388,9 @@ func animate(speed: float, on_floor: bool, vy: float, dt: float, flapping: bool)
 func _rx(key: String, v: float) -> void:
 	if p.has(key):
 		(p[key] as Node3D).rotation.x = v
+
+
+## Pose de empujon: brazos (o patas delanteras) hacia adelante. Se llama despues de animate().
+func pose_push() -> void:
+	for k in ["arml", "armr", "fl", "fr"]:
+		_rx(k, 1.5)
