@@ -4,7 +4,7 @@
    En ese caso scripts/audio/sfx.gd llama a GBAudio (Web Audio API, que si funciona en http) para la musica y los efectos.
    Los archivos se piden a la carpeta audio/ que export_web.py copia junto a index.html. */
 (function () {
-	var PRELOAD = ['jump.wav', 'double_jump.wav', 'flap.wav', 'land.wav', 'climb.wav', 'kid.wav', 'dog.wav', 'cat.wav', 'monkey.wav', 'bird.wav', 'hit.wav', 'push.wav', 'swing.wav', 'fall.wav', 'count.wav', 'go.wav', 'section.wav', 'finish.wav', 'win.wav', 'click.wav'];
+	var PRELOAD = ['jump.wav', 'double_jump.wav', 'flap.wav', 'land.wav', 'climb.wav', 'kid.wav', 'dog.wav', 'cat.wav', 'monkey.wav', 'bird.wav', 'hit.wav', 'push.wav', 'swing.wav', 'fall.wav', 'count.wav', 'go.wav', 'section.wav', 'finish.wav', 'win.wav', 'click.wav', 'deer.wav', 'leopard.wav', 'penguin.wav', 'owl.wav', 'bounce.wav', 'crack.wav'];
 	var ctx = null, raw = {}, decoded = {}, loops = {}, enabled = false;
 	var music = { name: null, vol: 1, want: false, muted: false, src: null, gain: null, token: 0 };
 

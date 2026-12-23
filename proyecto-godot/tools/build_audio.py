@@ -137,7 +137,23 @@ def music():
     save('carrera_animal', np.tanh(x * .8), .8, 'music', fade=False)
 
 
-sfx(); music()
+def sfx_v4():
+    def voz(f, tracks, ruido, e): return formant(buzz(f) + ruido * noise(len(f)), tracks) * e
+    t = T(.6); f = curve(t, [(0, 240), (.12, 330), (.6, 190)]) * (1 + .03 * np.sin(2 * np.pi * 16 * t))       # balido
+    save('deer', voz(f, [([(0, 500), (.15, 850), (.6, 480)], 130, 1), ([(0, 1700)], 200, .5)], .1, curve(t, [(0, 0), (.05, 1), (.4, .8), (.6, 0)])), .75)
+    t = T(.75); f = curve(t, [(0, 95), (.2, 140), (.75, 70)]) * (1 + .18 * np.sin(2 * np.pi * 27 * t))        # rugido
+    save('leopard', voz(f, [([(0, 400), (.2, 800), (.75, 350)], 180, 1), ([(0, 1300)], 260, .5)], .5, curve(t, [(0, 0), (.08, 1), (.45, .8), (.75, 0)])), .85)
+    def honk(p):
+        t = T(.17); return voz(curve(t, [(0, 310 * p), (.05, 420 * p), (.17, 340 * p)]) * (1 + .06 * np.sin(2 * np.pi * 45 * t)), [([(0, 900)], 150, 1), ([(0, 2100)], 220, .7)], .15, np.sin(np.pi * t / t[-1]) ** .6)
+    save('penguin', seq([(0, honk(1)), (.2, honk(1.15)), (.38, honk(.95))], .57), .75)
+    def uh(d, p):
+        t = T(d); return harm(phase(curve(t, [(0, 330 * p), (d * .3, 390 * p), (d, 320 * p)])), [1, .18, .05]) * np.sin(np.pi * t / d) ** .7
+    save('owl', seq([(0, uh(.16, 1)), (.22, uh(.42, 1.04))], .66), .75)
+    t = T(.38); save('bounce', harm(phase(curve(t, [(0, 180), (.05, 130), (.35, 760)]) * (1 + .05 * np.sin(2 * np.pi * 18 * t))), [1, .35, .15]) * env(t, .005, .16), .75)
+    t = T(.3); save('crack', band(noise(len(t)), 500, 4200) * (env(t, .001, .02) + .7 * env(np.maximum(t - .09, 0), .001, .03) * (t > .09) + .5 * env(np.maximum(t - .17, 0), .001, .04) * (t > .17)), .7)
+
+
+sfx(); music(); sfx_v4()
 for dp, _, fs in os.walk(OUT):
     for f in sorted(fs):
         if f.endswith('.wav'):

@@ -15,6 +15,7 @@ var kid: Dictionary = {}   # estilo del niño (scripts/actors/kids.gd)
 var p := {}          # pivotes con nombre (piernas, brazos, alas, cola...)
 var root: Node3D
 var phase := 0.0
+var slide := 0.0     # 0..1: pinguino deslizandose de panza (hielo, agua, bajadas)
 
 
 func build(a: String, c: Color, style: Dictionary = {}) -> void:
@@ -32,6 +33,10 @@ func build(a: String, c: Color, style: Dictionary = {}) -> void:
 		"gato": _build_cat()
 		"mono": _build_monkey()
 		"pajaro": _build_bird()
+		"ciervo": _build_deer()
+		"leopardo": _build_leopard()
+		"pinguino": _build_penguin()
+		"buho": _build_owl()
 
 
 # ---------------------------------------------------------------- helpers
@@ -340,6 +345,103 @@ func _build_bird() -> void:
 		_add(leg, _box(Vector3(0.12, 0.04, 0.16)), Vector3(0.0, -0.36, -0.05), Color(1.0, 0.62, 0.1))
 
 
+func _build_deer() -> void:
+	var c := Color(0.72, 0.42, 0.22)
+	var cream := Color(0.97, 0.88, 0.72)
+	var q := _quad(c, 0.24, 1.0, 0.62, 0.62, 0.06, 0.14)
+	var fy: float = q["fy"]
+	var fz: float = q["fz"]
+	var body: Node3D = p["body"]
+	for i in 6:      # manchitas del lomo
+		_add(body, _sph(0.04), Vector3(0.12 if i % 2 == 0 else -0.12, 0.2, -0.25 + i * 0.1), cream)
+	_add(root, _cap(0.11, 0.6), Vector3(0.0, fy + 0.36, fz - 0.14), c, Vector3(0.45, 0.0, 0.0))
+	var head := _piv(root, "head", Vector3(0.0, fy + 0.72, fz - 0.3))
+	_add(head, _sph(0.19), Vector3.ZERO, c)
+	_add(head, _sph(0.12), Vector3(0.0, -0.06, -0.2), cream, Vector3.ZERO, Vector3(0.9, 0.8, 1.3))
+	_add(head, _sph(0.045), Vector3(0.0, -0.03, -0.35), BLACK)
+	_eyes(head, 0.05, -0.14, 0.1, 0.045)
+	var horn := Color(0.9, 0.78, 0.55)
+	for s in [-1.0, 1.0]:
+		_add(head, _sph(0.1), Vector3(0.22 * s, 0.08, 0.05), c, Vector3(0.0, 0.0, 0.5 * s), Vector3(1.3, 0.5, 0.4))
+		_add(head, _cap(0.028, 0.42), Vector3(0.16 * s, 0.34, 0.03), horn, Vector3(0.0, 0.0, -0.45 * s))
+		_add(head, _cap(0.024, 0.24), Vector3(0.2 * s, 0.42, -0.08), horn, Vector3(-0.8, 0.0, -0.2 * s))
+		_add(head, _cap(0.024, 0.26), Vector3(0.32 * s, 0.52, 0.03), horn, Vector3(0.0, 0.0, -1.0 * s))
+	_add(root, _ring(0.16, 0.05), Vector3(0.0, fy + 0.34, fz - 0.13), tint, Vector3(0.45, 0.0, 0.0))
+	var tail := _piv(root, "tail", Vector3(0.0, float(q["by"]) + 0.26, float(q["bz"]) + 0.2))
+	_add(tail, _sph(0.09), Vector3(0.0, 0.05, 0.02), cream)
+
+
+func _build_leopard() -> void:
+	var c := Color(0.96, 0.72, 0.28)
+	var q := _quad(c, 0.23, 1.1, 0.44, 0.42, 0.08, 0.16)
+	var spot := Color(0.3, 0.17, 0.08)
+	var body: Node3D = p["body"]
+	for i in 14:     # manchas repartidas por el lomo y los costados
+		var a := -1.3 + (i % 4) * 0.87
+		_add(body, _sph(0.055), Vector3(sin(a) * 0.215, cos(a) * 0.215, -0.38 + i * 0.058), spot, Vector3.ZERO, Vector3(1.0, 1.0, 1.2))
+	var head := _piv(root, "head", Vector3(0.0, float(q["fy"]) + 0.36, float(q["fz"]) - 0.2))
+	_add(head, _sph(0.23), Vector3.ZERO, c, Vector3.ZERO, Vector3(1.05, 0.95, 1.0))
+	_add(head, _sph(0.14), Vector3(0.0, -0.08, -0.17), Color(1.0, 0.94, 0.82), Vector3.ZERO, Vector3(1.1, 0.7, 0.8))
+	_add(head, _sph(0.04), Vector3(0.0, -0.03, -0.27), BLACK)
+	_eyes(head, 0.05, -0.19, 0.1, 0.045, Color(0.15, 0.4, 0.2))
+	for s in [-1.0, 1.0]:
+		_add(head, _sph(0.085), Vector3(0.17 * s, 0.19, 0.02), c, Vector3.ZERO, Vector3(1.0, 1.0, 0.5))
+		_add(head, _sph(0.045), Vector3(0.17 * s, 0.19, -0.03), spot, Vector3.ZERO, Vector3(1.0, 1.0, 0.5))
+		_add(head, _sph(0.03), Vector3(0.07 * s, 0.17, -0.14), spot)
+	_add(root, _ring(0.18, 0.055), Vector3(0.0, float(q["fy"]) + 0.18, float(q["fz"]) - 0.03), tint, Vector3(PI / 2.0 - 0.5, 0.0, 0.0))
+	var tail := _piv(root, "tail", Vector3(0.0, float(q["by"]) + 0.2, float(q["bz"]) + 0.2))
+	tail.rotation.x = 1.0
+	_add(tail, _cap(0.045, 0.6), Vector3(0.0, 0.3, 0.0), c)
+	_add(tail, _sph(0.065), Vector3(0.0, 0.6, 0.0), spot)
+
+
+func _build_penguin() -> void:
+	var c := Color(0.13, 0.17, 0.3)
+	var orange := Color(1.0, 0.6, 0.12)
+	var body := _piv(root, "body", Vector3(0.0, 0.62, 0.0))
+	_add(body, _cap(0.33, 0.95), Vector3.ZERO, c)
+	_add(body, _cap(0.27, 0.78), Vector3(0.0, -0.05, -0.1), WHITE)
+	var head := _piv(body, "head", Vector3(0.0, 0.52, -0.02))
+	_add(head, _sph(0.27), Vector3.ZERO, c)
+	for s in [-1.0, 1.0]:
+		_add(head, _sph(0.13), Vector3(0.1 * s, 0.0, -0.16), WHITE, Vector3.ZERO, Vector3(1.0, 1.2, 0.8))
+	_add(head, _cone(0.07, 0.18), Vector3(0.0, -0.04, -0.3), orange, Vector3(-PI / 2.0, 0.0, 0.0))
+	_eyes(head, 0.05, -0.25, 0.1, 0.042)
+	_add(body, _ring(0.27, 0.07), Vector3(0.0, 0.29, -0.01), tint, Vector3.ZERO, Vector3(1.0, 1.5, 1.0))      # bufanda
+	_add(body, _box(Vector3(0.1, 0.26, 0.05)), Vector3(0.12, 0.14, -0.33), tint)
+	for s in [-1.0, 1.0]:
+		var w := _piv(body, "wingl" if s < 0.0 else "wingr", Vector3(0.32 * s, 0.2, 0.0))
+		_add(w, _cap(0.08, 0.5), Vector3(0.05 * s, -0.22, 0.0), c, Vector3.ZERO, Vector3(0.6, 1.0, 1.2))
+		var leg := _piv(root, "legl" if s < 0.0 else "legr", Vector3(0.14 * s, 0.16, 0.0))
+		_add(leg, _sph(0.12), Vector3(0.0, -0.1, -0.08), orange, Vector3.ZERO, Vector3(1.0, 0.45, 1.5))
+
+
+func _build_owl() -> void:
+	var c := Color(0.52, 0.4, 0.62)
+	var cream := Color(0.98, 0.9, 0.75)
+	var body := _piv(root, "body", Vector3(0.0, 0.64, 0.0))
+	_add(body, _cap(0.33, 0.85), Vector3.ZERO, c)
+	_add(body, _sph(0.27), Vector3(0.0, -0.08, -0.12), cream, Vector3.ZERO, Vector3(1.0, 1.15, 0.9))
+	for i in 6:
+		_add(body, _sph(0.04), Vector3(-0.12 + (i % 3) * 0.12, -0.02 - (i / 3) * 0.14, -0.36 + (i / 3) * 0.015), c.darkened(0.2))
+	var head := _piv(body, "head", Vector3(0.0, 0.42, -0.03))
+	_add(head, _sph(0.31), Vector3.ZERO, c, Vector3.ZERO, Vector3(1.1, 0.9, 1.0))
+	for s in [-1.0, 1.0]:
+		_add(head, _sph(0.15), Vector3(0.13 * s, 0.02, -0.21), cream, Vector3.ZERO, Vector3(1.0, 1.0, 0.6))
+		_add(head, _sph(0.1), Vector3(0.13 * s, 0.02, -0.27), Color(1.0, 0.78, 0.15), Vector3.ZERO, Vector3(1.0, 1.0, 0.6))
+		_add(head, _sph(0.055), Vector3(0.13 * s, 0.02, -0.32), BLACK, Vector3.ZERO, Vector3(1.0, 1.0, 0.6))
+		_add(head, _cone(0.08, 0.2), Vector3(0.2 * s, 0.3, 0.0), c.darkened(0.2), Vector3(0.0, 0.0, -0.35 * s))
+	_add(head, _cone(0.05, 0.13), Vector3(0.0, -0.08, -0.31), Color(1.0, 0.62, 0.1), Vector3(-PI / 2.0 - 0.5, 0.0, 0.0))
+	_add(body, _ring(0.29, 0.06), Vector3(0.0, 0.2, -0.01), tint)
+	for s in [-1.0, 1.0]:
+		var w := _piv(body, "wingl" if s < 0.0 else "wingr", Vector3(0.3 * s, 0.1, 0.0))
+		_add(w, _box(Vector3(0.75, 0.05, 0.46)), Vector3(0.36 * s, 0.0, 0.03), c.darkened(0.15))
+		_add(w, _box(Vector3(0.3, 0.05, 0.36)), Vector3(0.82 * s, 0.0, 0.08), tint)
+		var leg := _piv(root, "legl" if s < 0.0 else "legr", Vector3(0.12 * s, 0.26, 0.0))
+		_add(leg, _cap(0.04, 0.26), Vector3(0.0, -0.12, 0.0), Color(1.0, 0.62, 0.1))
+		_add(leg, _box(Vector3(0.14, 0.04, 0.18)), Vector3(0.0, -0.24, -0.05), Color(1.0, 0.62, 0.1))
+
+
 # ---------------------------------------------------------------- animacion
 func animate(speed: float, on_floor: bool, vy: float, dt: float, flapping: bool) -> void:
 	if root == null:
@@ -357,7 +459,7 @@ func animate(speed: float, on_floor: bool, vy: float, dt: float, flapping: bool)
 				_rx("legl", 0.7); _rx("legr", -0.4); _rx("arml", 2.6); _rx("armr", 2.4)
 			if p.has("pony"):
 				(p["pony"] as Node3D).rotation.x = -0.15 - absf(s) * 0.35 * amp
-		"perro", "mono":
+		"perro", "mono", "ciervo", "leopardo":
 			if on_floor:
 				var f := s * 0.85 * amp
 				var b := sin(phase + PI * 0.75) * 0.85 * amp
@@ -373,7 +475,15 @@ func animate(speed: float, on_floor: bool, vy: float, dt: float, flapping: bool)
 			else:
 				_rx("fl", 0.9); _rx("fr", 0.9); _rx("bl", -0.9); _rx("br", -0.9)
 			(p["tail"] as Node3D).rotation.z = sin(phase * 0.8) * 0.3
-		"pajaro":
+		"pinguino":
+			root.rotation.x = lerpf(root.rotation.x, -1.35 * slide, minf(1.0, 10.0 * dt))      # de panza
+			root.position.y += 0.32 * absf(root.rotation.x) / 1.35
+			root.rotation.z = s * 0.14 * amp * (1.0 - slide)                                     # camina balanceandose
+			var fl := 0.25 + absf(s) * 0.3 if on_floor else 1.3 + sin(phase * 2.0) * 0.3
+			(p["wingl"] as Node3D).rotation.z = -fl
+			(p["wingr"] as Node3D).rotation.z = fl
+			_rx("legl", s * 0.7 * amp); _rx("legr", -s * 0.7 * amp)
+		"pajaro", "buho":
 			var wing := 0.15
 			if not on_floor:
 				wing = sin(phase * 2.6) * 0.9 if flapping or vy > 0.0 else 0.25

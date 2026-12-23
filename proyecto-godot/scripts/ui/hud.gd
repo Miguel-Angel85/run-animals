@@ -45,19 +45,22 @@ func _portrait() -> bool:
 # ---------------------------------------------------------------- layout
 func _slot_rects() -> Array:
 	var u := _u()
-	var s := 104.0 * u
-	var gap := 14.0 * u
-	var total := s * 5.0 + gap * 4.0
-	if total > size.x * 0.96:
-		var k := size.x * 0.96 / total
-		s *= k
-		gap *= k
-		total = size.x * 0.96
-	var x0 := (size.x - total) * 0.5
-	var y := size.y - s - 16.0 * u
+	var n := Animals.ORDER.size()
+	var gap := 12.0 * u
+	# con controles tactiles en horizontal, los botones van entre el joystick y SALTO
+	var room := size.x * 0.96 if _portrait() or not touch_mode else size.x - 470.0 * u
+	var s := minf(104.0 * u, (room - gap * (n - 1)) / n)
+	var cols := n
+	if s < 76.0 * u:      # no caben en una fila: dos
+		cols = (n + 1) / 2
+		s = minf(104.0 * u if _portrait() else 86.0 * u, (room - gap * (cols - 1)) / cols)
+	var rows := ceili(float(n) / cols)
 	var out := []
-	for i in 5:
-		out.append(Rect2(x0 + i * (s + gap), y, s, s))
+	for i in n:
+		var row := i / cols
+		var in_row := mini(cols, n - row * cols)
+		var x0 := (size.x - in_row * s - (in_row - 1) * gap) * 0.5
+		out.append(Rect2(x0 + (i % cols) * (s + gap), size.y - 16.0 * u - (rows - row) * s - (rows - row - 1) * gap, s, s))
 	return out
 
 
@@ -295,8 +298,8 @@ func _draw_slots(u: float) -> void:
 	# energia de vuelo del pajaro
 	if pl.stats.get("fly", false):
 		var r0: Rect2 = rects[0]
-		var r4: Rect2 = rects[4]
-		var bar := Rect2(r0.position.x, r0.position.y - 26.0 * u, r4.end.x - r0.position.x, 14.0 * u)
+		var bw := minf(570.0 * u, size.x * 0.9)
+		var bar := Rect2((size.x - bw) * 0.5, r0.position.y - 26.0 * u, bw, 14.0 * u)
 		_panel(bar, Color(0, 0, 0, 0.45), 7.0 * u)
 		var f := clampf(pl.stamina / Racer.FLY_TIME, 0.0, 1.0)
 		if f > 0.0:
@@ -335,7 +338,7 @@ func _draw_touch(u: float) -> void:
 	var pressed := jump_index != -1
 	draw_circle(jc, jr, Color(1.0, 0.85, 0.25, 0.75 if pressed else 0.5))
 	draw_arc(jc, jr, 0.0, TAU, 40, Color(1, 1, 1, 0.9), 4.0 * u)
-	var label := "VOLAR" if main.player.stats.get("fly", false) else "SALTO"
+	var label := "VOLAR" if main.player.stats.get("fly", false) or main.player.stats.has("glide") else "SALTO"
 	_text(label, jc + Vector2(0, 10.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
 	var pc := _push_center()
 	var pr := _push_radius()
@@ -360,12 +363,12 @@ func _draw_center(u: float) -> void:
 		var txt := "PREPARADOS" if t > 3.0 else str(int(ceil(t)))
 		var pulse := 1.0 + (fmod(t, 1.0)) * 0.25
 		_text(txt, Vector2(c.x, c.y - 20.0 * u), (70.0 if t > 3.0 else 150.0) * u * pulse, Color(1.0, 0.9, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 16.0 * u)
-		var hint := "Toca un animal abajo para transformarte" if touch_mode else "Elige un animal con las teclas 1-5 (o haz clic abajo)"
+		var hint := "Toca un animal abajo para transformarte" if touch_mode else "Elige un animal con las teclas 1-9 (o haz clic abajo)"
 		_text(hint, Vector2(c.x, c.y + 50.0 * u), 26.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 7.0 * u)
 	elif main.state == "race" and main.race_time < 0.9:
 		_text("¡YA!", Vector2(c.x, c.y), 160.0 * u, Color(0.5, 1.0, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 18.0 * u)
 	elif main.state == "race" and main.race_time < 7.0 and not touch_mode:
-		_text("Mover: WASD / flechas    Saltar: Espacio (pajaro: mantener para volar)    Empujar: F    Animal: 1-5, Q / E    Sonido: M", Vector2(c.x, size.y - 178.0 * u), minf(20.0 * u, size.x / 58.0), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
+		_text("Mover: WASD / flechas    Saltar: Espacio (pajaro: mantener para volar)    Empujar: F    Animal: 1-9, Q / E    Sonido: M", Vector2(c.x, size.y - 178.0 * u), minf(20.0 * u, size.x / 58.0), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
 	if main.state == "done" and main.done_t <= 1.2 and main.player.finished:
 		_text("¡LLEGASTE %dº!" % main.player.place, Vector2(c.x, c.y - 40.0 * u), 96.0 * u, Color(1.0, 0.9, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 16.0 * u)
 

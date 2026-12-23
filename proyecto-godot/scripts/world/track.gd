@@ -6,6 +6,12 @@ extends Node3D
 const Level := preload("res://scripts/world/level_data.gd")
 const BobPad := preload("res://scripts/world/bob_pad.gd")
 const Balls := preload("res://scripts/world/balls.gd")
+const Trap := preload("res://scripts/world/trap.gd")
+const TrickPad := preload("res://scripts/world/trick_pad.gd")
+const Doors := preload("res://scripts/world/doors.gd")
+const Waves := preload("res://scripts/world/waves.gd")
+const Flow := preload("res://scripts/world/flow.gd")
+const Trampoline := preload("res://scripts/world/trampoline.gd")
 const SweeperScene := preload("res://scenes/world/sweeper.tscn")
 const PusherScene := preload("res://scenes/world/pusher.tscn")
 
@@ -18,6 +24,9 @@ var cur: Node3D = self
 var _mats := {}
 var confetti: CPUParticles3D
 var signs: Array = []
+var player: CharacterBody3D = null      # lo asigna main.gd (de noche: linterna, y el buho ve mejor)
+var _env: Environment
+var _lamp: OmniLight3D = null
 
 
 func _ready() -> void:
@@ -27,6 +36,10 @@ func _ready() -> void:
 	sky.sky_top_color = level.sky_top
 	sky.sky_horizon_color = level.sky_horizon
 	sky.ground_horizon_color = level.sky_horizon
+	sky.ground_bottom_color = Color(0.5, 0.55, 0.95) if not level.night else Color(0.05, 0.06, 0.16)
+	_env = ($WorldEnvironment as WorldEnvironment).environment
+	_env.ambient_light_energy = level.ambient
+	($Sun as DirectionalLight3D).light_energy = level.sun
 	for f in level.floors:
 		if level.index == 0:
 			_floor(f[0], f[1])
@@ -43,6 +56,17 @@ func _ready() -> void:
 			"pusher": _pusher(it)
 			"steps": _steps(it)
 			"balls": _balls(it)
+			"log": _log(it)
+			"pendulum", "jets", "hammers", "ghosts", "rock": _trap(it)
+			"doors": _doors(it)
+			"waves": _waves(it)
+			"tramp": _tramp(it)
+	for z in level.zones:
+		if float(z["vx"]) != 0.0 or float(z["vd"]) != 0.0:
+			var f := Flow.new()
+			f.level = level
+			f.zone = z
+			add_child(f)
 	_finish()
 	_signs()
 	_decor()
@@ -157,6 +181,11 @@ func _floor_strip(from_d: float, to_d: float) -> void:
 		var y0: float = c[2]
 		var y1: float = c[3]
 		var col: Color = level.floor_a if posmod(int(floor((d0 + 0.01) / 10.0)), 2) == 0 else level.floor_b
+		var zone: Dictionary = level.zone_at((d0 + d1) * 0.5)
+		if not zone.is_empty():
+			col = zone["color"]
+			if zone["kind"] == "ice" and posmod(int(floor((d0 + 0.01) / 10.0)), 2) == 0:
+				col = col.lightened(0.15)
 		var nl: Vector3 = level.world(d0, -h, y0)
 		var nr: Vector3 = level.world(d0, h, y0)
 		var fl: Vector3 = level.world(d1, -h, y1)
@@ -259,6 +288,9 @@ func _pads(it: Dictionary) -> void:
 	for row in int(it["rows"]):
 		at(float(it["d"]) + row * 6.0)
 		var row_node := cur
+		if it.has("kind"):
+			_trick_row(it, row)
+			continue
 		for i in Level.PAD_LANES.size():
 			var x: float = Level.PAD_LANES[i]
 			var c: Color = colors[(i + row) % 3]
@@ -281,6 +313,115 @@ func _pads(it: Dictionary) -> void:
 			else:
 				box(Vector3(x, -0.3, 0.0), Vector3(3.4, 0.6, ln), c)
 				box(Vector3(x, -1.2, 0.0), Vector3(0.6, 1.2, 0.6), BASE, false)
+
+
+const PAD_COLORS := {
+	"crumble": [Color(0.75, 0.55, 0.4), Color(0.6, 0.42, 0.32)], "raft": [Color(0.62, 0.42, 0.22), Color(0.72, 0.5, 0.28)],
+	"blink": [Color(0.55, 0.95, 0.9), Color(0.75, 0.6, 1.0)],
+}
+
+
+func _trick_row(it: Dictionary, row: int) -> void:
+	var ln: float = it["len"]
+	var lanes: Array = it["lanes"]
+	var row_node := cur
+	for i in lanes.size():
+		var pad := TrickPad.new()
+		pad.kind = it["kind"]
+		pad.track_d = float(it["d"]) + row * 6.0
+		pad.half_len = ln * 0.5
+		pad.phase = row * 1.1 + i * (TrickPad.ON + TrickPad.OFF) / 3.0
+		pad.position.x = lanes[i]
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(3.4, 0.6, ln)
+		cs.shape = sh
+		cs.position.y = -0.3
+		pad.add_child(cs)
+		pad.shape = cs
+		pad.visual = Node3D.new()
+		pad.add_child(pad.visual)
+		row_node.add_child(pad)
+		cur = pad.visual
+		var cols: Array = PAD_COLORS.get(it["kind"], [level.floor_a.lightened(0.1), level.floor_b.lightened(0.1)])
+		if level.theme == "ice":
+			cols = [Color(0.6, 0.85, 1.0), Color(0.75, 0.9, 1.0)]
+		var c: Color = cols[(i + row) % 2]
+		match it["kind"]:
+			"raft":      # troncos atados
+				for k in 5:
+					box(Vector3(-1.36 + k * 0.68, -0.25, 0.0), Vector3(0.62, 0.5, ln), c if k % 2 == 0 else c.darkened(0.12), false)
+				for s in [-1.0, 1.0]:
+					box(Vector3(0.0, 0.0, ln * 0.33 * s), Vector3(3.4, 0.08, 0.2), Color(0.9, 0.8, 0.55), false)
+			"blink":
+				var mi := box(Vector3(0.0, -0.2, 0.0), Vector3(3.4, 0.4, ln), c, false) as MeshInstance3D
+				mi.material_override = Trap.mat(c, 0.5)
+			"crumble":
+				box(Vector3(0.0, -0.25, 0.0), Vector3(3.4, 0.5, ln), c, false)
+				for k in 3:      # grietas
+					box(Vector3(-0.9 + k * 0.8, 0.01, -0.5 + (k % 2) * 0.9), Vector3(0.08, 0.02, 1.3), c.darkened(0.45), false)
+			_:
+				box(Vector3(0.0, -0.3, 0.0), Vector3(3.4, 0.6, ln), c, false)
+				box(Vector3(0.0, -1.2, 0.0), Vector3(0.8, 1.2, 0.8), c.darkened(0.35), false)
+	cur = row_node
+
+
+## Tronco caido de lado a lado (como una valla).
+func _log(it: Dictionary) -> void:
+	at(it["d"])
+	var b := box(Vector3(0.0, 0.4, 0.0), Vector3(W, 0.8, 0.7), Color(0.5, 0.32, 0.18))
+	(b.get_child(1) as Node3D).queue_free()
+	for s in [0.0, -1.0, 1.0]:
+		var mi := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.42 if s == 0.0 else 0.34
+		cy.bottom_radius = cy.top_radius
+		cy.height = W if s == 0.0 else W + 0.04
+		cy.radial_segments = 14
+		mi.mesh = cy
+		mi.material_override = mat(Color(0.5, 0.32, 0.18) if s == 0.0 else Color(0.88, 0.7, 0.45))
+		mi.rotation.z = PI / 2.0
+		mi.position = Vector3(0.0, 0.4, 0.0)
+		cur.add_child(mi)
+	for x in [-4.0, 1.0, 5.0]:
+		sphere(Vector3(x, 0.8, 0.0), 0.22, Color(0.35, 0.65, 0.25))
+
+
+func _trap(it: Dictionary) -> void:
+	at(it["d"])
+	var tr := Trap.new()
+	tr.kind = it["t"]
+	tr.style = it.get("style", "")
+	tr.speed = it.get("speed", 1.6)
+	tr.phase = it["phase"]
+	tr.track_d = it["d"]
+	cur.add_child(tr)
+
+
+func _doors(it: Dictionary) -> void:
+	at(it["d"])
+	var dr := Doors.new()
+	dr.phase = it["phase"]
+	dr.track_d = it["d"]
+	cur.add_child(dr)
+
+
+func _waves(it: Dictionary) -> void:
+	var w := Waves.new()
+	w.level = level
+	w.from_d = it["from"]
+	w.to_d = it["to"]
+	w.count = it["n"]
+	w.speed = it["speed"]
+	add_child(w)
+
+
+func _tramp(it: Dictionary) -> void:
+	at(it["d"])
+	var tp := Trampoline.new()
+	tp.width = it["w"]
+	tp.power = it["power"]
+	cur.add_child(tp)
 
 
 func _pusher(it: Dictionary) -> void:
@@ -309,6 +450,9 @@ func _balls(it: Dictionary) -> void:
 	b.to_d = it["to"]
 	b.count = it["n"]
 	b.speed = it["speed"]
+	b.r = it.get("r", 0.6)
+	if it.has("colors"):
+		b.colors = it["colors"]
 	add_child(b)
 
 
@@ -366,7 +510,9 @@ func _signs() -> void:
 
 
 ## Los carteles de tramo solo se ven cuando la camara esta cerca (si no, se amontonan a lo lejos).
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if level.night and player != null:
+		_night(dt)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -376,7 +522,24 @@ func _process(_dt: float) -> void:
 		(l as Label3D).visible = to.length() < 55.0 and to.length() > near and to.dot(-cam.global_basis.z) > 0.0
 
 
+## De noche: linterna sobre el jugador; con el buho se ilumina todo.
+func _night(dt: float) -> void:
+	if _lamp == null:
+		_lamp = OmniLight3D.new()
+		_lamp.omni_range = 15.0
+		_lamp.light_color = Color(1.0, 0.92, 0.75)
+		add_child(_lamp)
+	var owl: bool = player.animal == "buho"
+	_lamp.global_position = player.global_position + Vector3(0, 4.0, 0)
+	_lamp.light_energy = move_toward(_lamp.light_energy, 1.0 if owl else 1.6, dt * 3.0)
+	_env.ambient_light_energy = move_toward(_env.ambient_light_energy, 1.0 if owl else float(level.ambient), dt * 1.5)
+	($Sun as DirectionalLight3D).light_energy = move_toward(($Sun as DirectionalLight3D).light_energy, 0.7 if owl else float(level.sun), dt * 1.5)
+
+
 func _decor() -> void:
+	if level.theme != "":
+		_decor_theme()
+		return
 	cur = self
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -439,3 +602,73 @@ func _cake() -> void:
 			sphere(Vector3(cos(a) * float(t[0]), t[1], sin(a) * float(t[0])), 1.1, Color(1.0, 0.35, 0.45) if k % 2 == 0 else Color(1, 1, 1))
 	_cone(Vector3(0, 12.5, 0), 0.8, 0.8, 5.0, Color(1.0, 0.85, 0.3))
 	sphere(Vector3(0, 15.8, 0), 1.0, Color(1.0, 0.55, 0.15))
+
+
+# ---------------------------------------------------------------- decorado de las etapas 4 a 10
+func _decor_theme() -> void:
+	cur = self
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11 + level.index
+	var last: float = level.finish_d + 40.0
+	var low := 0.0
+	for p in level.profile:
+		low = minf(low, p[1])
+	# mar, lava o niebla de abajo
+	var pl := box(Vector3(0.0, low - 16.0, -last * 0.5), Vector3(400.0, 0.5, last + 240.0), level.sea, false) as MeshInstance3D
+	if level.theme == "volcano":
+		pl.material_override = Trap.mat(level.sea, 0.5)
+	for i in 34:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var d := -15.0 + i * (last / 34.0) + rng.randf_range(-3.0, 3.0)
+		var x := side * rng.randf_range(15.0, 34.0)
+		var foot: Vector3 = level.world(d, x, low - 16.0)
+		var top: float = level.floor_y(d) - rng.randf_range(1.0, 5.0)
+		_themed(rng, i, foot, top)
+
+
+## Un adorno: parte en el mar (foot) y asoma hasta mas o menos la altura "top".
+func _themed(rng: RandomNumberGenerator, i: int, foot: Vector3, top: float) -> void:
+	var h := top - foot.y
+	var tip := Vector3(foot.x, top, foot.z)
+	var mid := foot + Vector3.UP * h * 0.5
+	var r := rng.randf_range(2.2, 4.0)
+	match level.theme:
+		"ice":
+			_cone(mid + Vector3.UP * 2.0, r * 1.8, r * 0.3, h + 4.0, Color(0.55, 0.75, 0.95))
+			_cone(tip + Vector3.UP * 5.5, r * 0.55, 0.0, 4.0, Color(0.95, 0.98, 1.0))
+		"jungle", "river", "night":
+			var trunk := Color(0.42, 0.27, 0.16)
+			var leaf := Color(0.2, 0.5, 0.2) if i % 3 != 0 else Color(0.35, 0.6, 0.2)
+			if level.theme == "night":
+				trunk = Color(0.2, 0.16, 0.25)
+				leaf = Color(0.15, 0.2, 0.36)
+			_cone(mid + Vector3.UP * 2.0, 0.9, 0.5, h + 4.0, trunk)
+			for k in 4:
+				sphere(tip + Vector3(cos(k * 1.7) * r * 0.6, 4.0 + (k % 2) * r * 0.6, sin(k * 1.7) * r * 0.6), r * 0.85, leaf if k % 2 == 0 else leaf.lightened(0.1))
+			if level.theme == "night" and i % 3 == 0:      # hongos luminosos
+				var b := box(tip + Vector3(0, 0.6, r), Vector3(0.8, 0.8, 0.8), Color(0.4, 1.0, 0.8), false) as MeshInstance3D
+				b.material_override = Trap.mat(Color(0.4, 1.0, 0.8), 1.2)
+		"volcano":
+			_cone(mid + Vector3.UP * 3.0, r * 2.2, r * 0.7, h + 6.0, Color(0.24, 0.16, 0.2))
+			var lava := box(tip + Vector3.UP * 6.1, Vector3(r * 0.9, 0.3, r * 0.9), Color(1.0, 0.45, 0.1), false) as MeshInstance3D
+			lava.material_override = Trap.mat(Color(1.0, 0.45, 0.1), 1.0)
+		"factory":
+			var c: Color = [Color(0.55, 0.4, 0.6), Color(0.35, 0.5, 0.6), Color(0.7, 0.45, 0.35)][i % 3]
+			box(mid, Vector3(r * 2.2, h, r * 2.2), c, false)
+			_cone(tip + Vector3(r * 0.5, 2.5, 0), 0.7, 0.55, 5.0, Color(0.8, 0.8, 0.85))
+			sphere(tip + Vector3(r * 0.5, 6.0, 0), 1.0, Color(0.95, 0.95, 1.0))
+		"castle":
+			var stone := Color(0.52, 0.5, 0.66)
+			_cone(mid + Vector3.UP * 3.0, r * 0.9, r * 0.8, h + 6.0, stone)
+			_cone(tip + Vector3.UP * 8.0, r * 1.15, 0.0, 4.5, Color(0.7, 0.25, 0.35) if i % 2 == 0 else Color(0.3, 0.35, 0.75))
+			box(tip + Vector3(0, 11.0, 0), Vector3(0.12, 2.0, 0.12), Color(0.9, 0.9, 0.95), false)
+			box(tip + Vector3(0.6, 11.6, 0), Vector3(1.2, 0.7, 0.08), Color(1.0, 0.85, 0.3), false)
+	if i == 5 and level.theme == "night":
+		var moon := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 16.0
+		sm.height = 32.0
+		moon.mesh = sm
+		moon.material_override = Trap.mat(Color(1.0, 0.96, 0.8), 0.8)
+		moon.position = Vector3(-90.0, 95.0, -level.finish_d - 120.0)
+		add_child(moon)

@@ -1,5 +1,5 @@
 extends Node
-## Autoload "Game": recuerda que etapa se esta jugando al cambiar de escena (0 = carrera, 1 = subida, 2 = circulo).
+## Autoload "Game": recuerda que etapa se esta jugando al cambiar de escena (0 a 9; ver level_data.gd).
 
 var stage := 0
 var from_d := 6.0      # metro de salida (solo pruebas:  -- autotest etapa=2 desde=220)
@@ -12,6 +12,6 @@ func _enter_tree() -> void:
 		test_args = OS.get_cmdline_user_args()
 	for a in test_args:      # pruebas:  -- autotest etapa=2
 		if a.begins_with("etapa="):
-			stage = clampi(int(a.trim_prefix("etapa=")) - 1, 0, 2)
+			stage = clampi(int(a.trim_prefix("etapa=")) - 1, 0, 9)
 		elif a.begins_with("desde="):
 			from_d = float(a.trim_prefix("desde="))

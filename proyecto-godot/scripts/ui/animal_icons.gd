@@ -53,6 +53,50 @@ static func draw(ci: CanvasItem, kind: String, c: Vector2, r: float, style: Dict
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.22, r * 0.05), c + Vector2(r * 0.22, r * 0.05), c + Vector2(0, r * 0.42)]), Color(1.0, 0.62, 0.1))
 			_eyes(ci, c + Vector2(0, -r * 0.2), r)
 
+		"ciervo":
+			var dc := Color(0.75, 0.45, 0.25)
+			var hc := Color(0.93, 0.82, 0.6)
+			var lw := maxf(2.0, r * 0.1)
+			for s in [-1.0, 1.0]:
+				ci.draw_line(c + Vector2(r * 0.25 * s, -r * 0.5), c + Vector2(r * 0.55 * s, -r * 1.1), hc, lw)
+				ci.draw_line(c + Vector2(r * 0.4 * s, -r * 0.8), c + Vector2(r * 0.78 * s, -r * 0.88), hc, lw)
+				_ellipse(ci, c + Vector2(r * 0.78 * s, -r * 0.3), Vector2(r * 0.32, r * 0.16), -0.4 * s, dc)
+			_ellipse(ci, c, Vector2(r * 0.66, r * 0.78), 0.0, dc)
+			_ellipse(ci, c + Vector2(0, r * 0.45), Vector2(r * 0.4, r * 0.34), 0.0, Color(0.97, 0.88, 0.72))
+			ci.draw_circle(c + Vector2(0, r * 0.35), r * 0.13, BLACK)
+			_eyes(ci, c + Vector2(0, -r * 0.1), r)
+		"leopardo":
+			var lc := Color(0.96, 0.74, 0.3)
+			var sc := Color(0.32, 0.18, 0.08)
+			for s in [-1.0, 1.0]:
+				ci.draw_circle(c + Vector2(r * 0.58 * s, -r * 0.62), r * 0.27, lc)
+				ci.draw_circle(c + Vector2(r * 0.58 * s, -r * 0.62), r * 0.13, sc)
+			ci.draw_circle(c, r * 0.8, lc)
+			for q in [Vector2(0, -0.6), Vector2(-0.28, -0.5), Vector2(0.28, -0.5), Vector2(-0.62, -0.1), Vector2(0.62, -0.1), Vector2(-0.6, 0.2), Vector2(0.6, 0.2)]:
+				ci.draw_circle(c + q * r, r * 0.08, sc)
+			_ellipse(ci, c + Vector2(0, r * 0.38), Vector2(r * 0.42, r * 0.3), 0.0, Color(1.0, 0.94, 0.82))
+			ci.draw_circle(c + Vector2(0, r * 0.24), r * 0.12, BLACK)
+			_eyes(ci, c + Vector2(0, -r * 0.12), r, Color(0.15, 0.4, 0.2))
+		"pinguino":
+			ci.draw_circle(c, r * 0.82, Color(0.13, 0.17, 0.3))
+			for s in [-1.0, 1.0]:
+				_ellipse(ci, c + Vector2(r * 0.28 * s, r * 0.02), Vector2(r * 0.33, r * 0.42), 0.0, Color(1, 1, 1))
+			_ellipse(ci, c + Vector2(0, r * 0.4), Vector2(r * 0.52, r * 0.34), 0.0, Color(1, 1, 1))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.2, r * 0.1), c + Vector2(r * 0.2, r * 0.1), c + Vector2(0, r * 0.4)]), Color(1.0, 0.6, 0.12))
+			_eyes(ci, c + Vector2(0, -r * 0.08), r)
+		"buho":
+			var wc := Color(0.55, 0.42, 0.66)
+			for s in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.75 * s, -r * 0.25), c + Vector2(r * 0.68 * s, -r * 1.05), c + Vector2(r * 0.2 * s, -r * 0.7)]), wc.darkened(0.2))
+			ci.draw_circle(c, r * 0.82, wc)
+			for s in [-1.0, 1.0]:
+				var ec := c + Vector2(r * 0.34 * s, -r * 0.08)
+				ci.draw_circle(ec, r * 0.36, Color(0.98, 0.9, 0.75))
+				ci.draw_circle(ec, r * 0.25, Color(1.0, 0.78, 0.15))
+				ci.draw_circle(ec, r * 0.14, BLACK)
+				ci.draw_circle(ec + Vector2(r * 0.04, -r * 0.05), r * 0.05, Color(1, 1, 1))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.12, r * 0.18), c + Vector2(r * 0.12, r * 0.18), c + Vector2(0, r * 0.45)]), Color(1.0, 0.62, 0.1))
+
 
 static func _eyes(ci: CanvasItem, c: Vector2, r: float, col := BLACK) -> void:
 	for s in [-1.0, 1.0]:

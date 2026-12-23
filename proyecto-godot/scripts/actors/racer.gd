@@ -42,6 +42,11 @@ var checkpoint_d := 6.0
 var push_cd := 0.0
 var push_t := 0.0                # pose de empujon
 var air_t := 0.0
+var run_t := 0.0                 # leopardo: segundos corriendo sin parar
+var ai_pad: Node3D = null        # plataforma a la que esta saltando
+var ai_gate: Node3D = null       # trampa que viene y si la va a mirar
+var ai_careful := true
+var ai_wait := 0.0
 var _step_t := 0.0               # ritmo de los sonidos de aleteo / trepar
 var cp_index := 0
 var celebrate_t := 0.0
@@ -84,6 +89,7 @@ func set_animal(a: String, force := false) -> bool:
 	stats = Animals.DATA[a]
 	model.build(a, color, Kids.DATA[kid_id])
 	air_jumps_left = 0
+	run_t = 0.0
 	if force:
 		change_cd = 0.0
 	else:
@@ -147,10 +153,20 @@ func knock(impulse: Vector3, stun_time := -1.0) -> void:
 	velocity.x = impulse.x * k
 	velocity.z = impulse.z * k
 	velocity.y = maxf(velocity.y, impulse.y * k)
+	run_t = 0.0
 	stun = 0.15 + 0.4 * k if stun_time < 0.0 else stun_time * k
 	knock_immune = 0.5 if stun_time < 0.0 else 1.6      # tras un empujon, un respiro
 	if stun_time < 0.0:
 		Sfx.from(self, "hit")
+
+
+## Trampolin (scripts/world/trampoline.gd).
+func bounce(power: float) -> void:
+	velocity.y = power
+	coyote = 0.0
+	jump_buffer = 0.0
+	ai_pad = null
+	Sfx.from(self, "bounce", -2.0)
 
 
 func finish(t: float, pl: int) -> void:
@@ -171,6 +187,7 @@ func respawn() -> void:
 	knock_immune = 2.0
 	ai_last_d = dist
 	ai_stuck_t = 0.0
+	ai_pad = null
 	_puff()
 
 
@@ -209,10 +226,26 @@ func _physics_process(dt: float) -> void:
 		dir = dir.normalized()
 	var on_floor := is_on_floor()
 	var spd: float = stats["speed"]
-	if not on_floor and stats["fly"]:
+	if not on_floor:
 		spd = stats["air_speed"]
+	if stats.has("sprint"):        # leopardo: acelera entre 0,5 y 2,5 s de carrera
+		run_t = run_t + dt if Vector2(velocity.x, velocity.z).length() > 5.0 and stun <= 0.0 else 0.0
+		spd = lerpf(spd, stats["sprint"], clampf((run_t - 0.5) / 2.0, 0.0, 1.0))
+	var grip := 45.0
+	var drift := Vector3.ZERO
+	var zone: Dictionary = level.zone_at(dist) if on_floor else {}
+	var swim: bool = stats.has("swim") and on_floor and (level.slope(dist) < -0.05 or (not zone.is_empty() and zone["kind"] != "belt"))
+	if not zone.is_empty():
+		var pull := 0.4 if swim else 1.0
+		drift = track_dir(float(zone["vx"]) * pull, float(zone["vd"]) * (pull if float(zone["vd"]) < 0.0 else 1.0))
+		if zone["kind"] == "ice" and not swim:
+			grip = 9.0
+		elif zone["kind"] == "water" and not swim:
+			spd *= 0.85
+	if swim:
+		spd = stats["swim"]
 	var control := 0.12 if stun > 0.0 else 1.0
-	var accel := (45.0 if on_floor else 16.0) * control
+	var accel := (grip if on_floor else 16.0) * control
 	velocity.x = move_toward(velocity.x, dir.x * spd, accel * dt)
 	velocity.z = move_toward(velocity.z, dir.z * spd, accel * dt)
 
@@ -260,6 +293,11 @@ func _physics_process(dt: float) -> void:
 		else:
 			velocity.y = maxf(velocity.y, -2.2)      # planea
 
+	if stats.has("glide") and not on_floor and jump_held and not jumped and velocity.y < 0.0:
+		flying = true
+		velocity.y = maxf(velocity.y, -1.3)          # planea sin gastar energia
+		_step_sound("flap", 0.7)
+
 	if stats["climb"] and dir.length() > 0.3 and is_on_wall():
 		if get_wall_normal().dot(dir) < -0.4:
 			velocity.y = maxf(velocity.y, 6.5)       # trepa
@@ -268,13 +306,16 @@ func _physics_process(dt: float) -> void:
 	velocity.y = maxf(velocity.y, -35.0)
 	if finished:
 		_celebrate(dt)
+	velocity += drift            # corriente o cinta: arrastra sin cambiar el impulso propio
 	move_and_slide()
+	velocity -= drift
 	_track_position()
 
 	var hv := Vector2(velocity.x, velocity.z)
 	if hv.length() > 0.4 and stun <= 0.0:
 		facing = lerp_angle(facing, atan2(-velocity.x, -velocity.z), minf(1.0, 12.0 * dt))
 	model.rotation.y = facing
+	model.slide = 1.0 if swim and hv.length() > 5.0 else 0.0
 	model.animate(hv.length(), is_on_floor(), velocity.y, dt, flying)
 	var lunge := sin(push_t / 0.28 * PI) * 0.45 if push_t > 0.0 else 0.0
 	model.position = Vector3(-sin(facing), 0.0, -cos(facing)) * lunge
@@ -375,10 +416,40 @@ func _ai_think(dt: float) -> Array:
 			if absf(float(l) - ai_lane) < absf(best_l - ai_lane):
 				best_l = l
 		lane = best_l
+	var pads: bool = level.index >= 3 and level.void_at(d, 8.0).has("lanes")      # plataformas de las etapas 4 a 10
+	var leap := false
+	if pads:
+		var vo: Dictionary = level.void_at(d, 8.0)
+		leap = _range() > float(vo["to"]) - float(vo["from"]) + 1.0      # hueco que cruza de un solo salto
+		if leap:
+			lane = ai_lane
+		elif stats["fly"]:
+			var near := _find_pad(d, 0.0)
+			if near != null:
+				lane = near.track_x(0.4)
+	var hold := false
+	var gate := _next_gate(d)
+	if gate != null and ai_careful:
+		var gap := float(gate.track_d) - d
+		var eta := gap / maxf(4.0, Vector2(velocity.x, velocity.z).length())
+		var free := INF
+		for k in 7:                     # carril libre mas cercano
+			var x := -4.5 + k * 1.5
+			if not gate.blocked(x, eta) and absf(x - lat) < absf(free - lat) and absf(x - lat) < eta * 7.0 + 1.0:
+				free = x
+		if free != INF:
+			lane = free
+		elif gap < 3.2 and gap > 1.2 and ai_wait < 4.0:
+			hold = true
+	ai_wait = ai_wait + dt if hold else maxf(ai_wait - dt * 0.5, 0.0)
 	var mv := Vector2(lane - lat, -6.0).normalized() * ai_skill
+	if gate != null and ai_careful and lane != ai_lane and float(gate.track_d) - d < 5.0:
+		mv = Vector2(clampf((lane - lat) * 0.6, -1.0, 1.0), -0.8).normalized() * ai_skill
+	if hold:
+		mv = Vector2(clampf((lane - lat) * 0.3, -0.5, 0.5), 0.0)
 	var void_near: Dictionary = level.void_at(d, 3.0)
 	var over_void := not void_near.is_empty()
-	if void_near.has("lanes") and not stats["fly"]:
+	if void_near.has("lanes") and not stats["fly"] and not pads:
 		# sobre las plataformas: ir a una velocidad que haga caer el salto (~5 m) encima del siguiente bloque
 		var air_time := 2.0 * float(stats["jump"]) / GRAVITY
 		mv *= minf(1.0, (5.0 / air_time) / float(stats["speed"]))
@@ -398,7 +469,7 @@ func _ai_think(dt: float) -> Array:
 	var jp := false
 	var jh := false
 	if is_on_floor():
-		if low_hit or not ground_ahead or (high_hit and stats["fly"]):
+		if (low_hit and not hold) or not ground_ahead or (high_hit and stats["fly"]):
 			jp = true
 	elif air_jumps_left > 0 and velocity.y < 0.0 and pos.y < level.floor_y(d) - 0.6 and not ground_below:   # salto de rescate
 		jp = true
@@ -407,6 +478,17 @@ func _ai_think(dt: float) -> Array:
 			ai_fly_hold = 0.6       # sigue subiendo un rato despues de ver el obstaculo (muro)
 		ai_fly_hold -= dt
 		jh = ai_fly_hold > 0.0 or (not ground_far) or (not is_on_floor() and not ground_below)
+
+	if stats.has("glide") and over_void and not is_on_floor() and velocity.y < 0.0:
+		jh = leap or not ground_below
+	if pads and not leap and not stats["fly"]:
+		var r := _pad_jump(d, mv, jp, ground_ahead, dt)
+		mv = r[0]
+		jp = r[1]
+
+	# trampolin antes de un hueco: pisarlo, no saltarlo por encima
+	if jp and is_on_floor() and not low_hit and level.tramp_ahead(d):
+		jp = false
 
 	# 4) empujar de vez en cuando a quien tenga delante (nunca junto a un vacio)
 	ai_push_t -= dt
@@ -426,6 +508,70 @@ func _ai_think(dt: float) -> Array:
 		if cur_id == "wall" and d < level.wall_d + 1.0:      # al pie del muro sin poder subir
 			set_animal("mono")
 	return [mv, jp, jh]
+
+
+## Alcance aproximado de un salto en llano (con margen por la habilidad del rival).
+func _range() -> float:
+	var r := float(stats["air_speed"]) * 2.0 * float(stats["jump"]) / GRAVITY * ai_skill
+	return r + 11.0 if stats.has("glide") else r
+
+
+## Proxima trampa por tiempo (grupo "traps"). Al ver una nueva decide si la mira o se lanza sin pensar.
+func _next_gate(d: float) -> Node3D:
+	if level.index < 3:
+		return null
+	var best: Node3D = null
+	for g in get_tree().get_nodes_in_group("traps"):
+		var gap := float(g.track_d) - d
+		if gap > -0.6 and gap < 9.0 and (best == null or g.track_d < best.track_d):
+			best = g
+	if best != ai_gate:
+		ai_gate = best
+		ai_careful = randf() < 0.55 + 0.45 * ai_smart
+	return best
+
+
+## Mejor plataforma de la fila siguiente; null si ninguna sirve todavia.
+func _find_pad(d: float, eta: float) -> Node3D:
+	var best: Node3D = null
+	var best_c := INF
+	for p in get_tree().get_nodes_in_group("trick_pads"):
+		var gap: float = float(p.track_d) - d
+		if gap < 2.3 or gap > 9.0 or not p.ready_at(eta):
+			continue
+		var side := absf(p.track_x(eta) - lat)
+		if Vector2(gap, side).length() > maxf(_range(), 5.6) + 0.6:
+			continue
+		var c := gap + side * 0.7
+		if c < best_c:
+			best_c = c
+			best = p
+	return best
+
+
+## Saltar de plataforma en plataforma: en el suelo busca la siguiente y espera si no esta lista; en el aire apunta a su centro.
+func _pad_jump(d: float, mv: Vector2, jp: bool, ground_ahead: bool, _dt: float) -> Array:
+	var floor_y: float = level.floor_y(d)
+	if is_on_floor():
+		ai_pad = null
+		var vo: Dictionary = level.void_at(d, 8.0)
+		if float(vo["to"]) - d < 4.6:          # ya viene el suelo firme
+			return [mv, jp]
+		var next := _find_pad(d, 0.7)
+		if next == null:
+			return [Vector2(mv.x * 0.2, mv.y) if ground_ahead else Vector2.ZERO, false]
+		var x: float = next.track_x(0.6)
+		var spd := minf(1.0, 7.5 / float(stats["speed"]))
+		if not ground_ahead:
+			ai_pad = next
+			return [Vector2(x - lat, -(float(next.track_d) - d)).normalized() * spd, true]
+		return [Vector2(clampf(x - lat, -3.0, 3.0) * 0.6, -4.0).normalized() * spd, false]
+	if ai_pad == null or not is_instance_valid(ai_pad):
+		return [mv, jp]
+	var h := maxf(0.0, global_position.y - floor_y)
+	var rem := maxf(0.12, (velocity.y + sqrt(maxf(0.0, velocity.y * velocity.y + 2.0 * GRAVITY * h))) / GRAVITY)
+	var want := Vector2(ai_pad.track_x(rem) - lat, -(float(ai_pad.track_d) - d)) / rem / float(stats["air_speed"])
+	return [want.limit_length(1.0), jp and velocity.y < -3.0]
 
 
 func _ray(from: Vector3, to: Vector3, areas: bool) -> bool:

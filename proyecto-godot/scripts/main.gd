@@ -45,6 +45,7 @@ func _ready() -> void:
 		var r: Array = RIVALS[i]
 		_spawn(r[0], false, lanes[slots[i + 1]], r[1], r[2])
 	Sfx.listener = player
+	track.player = player
 	cam.global_position = level.world(player.dist - 9.0, player.lat, player.global_position.y + 5.0)
 	hud.main = self
 	_rank()
@@ -74,10 +75,10 @@ func _bind() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"jump": [KEY_SPACE], "push": [KEY_F], "restart": [KEY_R], "next": [KEY_ENTER, KEY_KP_ENTER],
-		"animal_1": [KEY_1, KEY_KP_1], "animal_2": [KEY_2, KEY_KP_2], "animal_3": [KEY_3, KEY_KP_3],
-		"animal_4": [KEY_4, KEY_KP_4], "animal_5": [KEY_5, KEY_KP_5],
 		"animal_prev": [KEY_Q], "animal_next": [KEY_E],
 	}
+	for i in Animals.ORDER.size():
+		keys["animal_%d" % (i + 1)] = [KEY_1 + i, KEY_KP_1 + i]
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.2)

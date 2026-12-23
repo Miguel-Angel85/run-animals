@@ -4,8 +4,9 @@ extends Node
 ## Tecla M o el boton de parlante = silenciar todo.
 
 const NAMES := ["jump", "double_jump", "flap", "land", "climb", "kid", "dog", "cat", "monkey", "bird", "hit", "push",
-	"swing", "fall", "count", "go", "section", "finish", "win", "click"]
-const ANIMAL := {"nino": "kid", "perro": "dog", "gato": "cat", "mono": "monkey", "pajaro": "bird"}
+	"swing", "fall", "count", "go", "section", "finish", "win", "click", "deer", "leopard", "penguin", "owl", "bounce", "crack"]
+const ANIMAL := {"nino": "kid", "perro": "dog", "gato": "cat", "mono": "monkey", "pajaro": "bird",
+	"ciervo": "deer", "leopardo": "leopard", "pinguino": "penguin", "buho": "owl"}
 const MUSIC := "carrera_animal"
 const MUSIC_DB := -11.0
 
