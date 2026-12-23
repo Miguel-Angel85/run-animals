@@ -18,11 +18,13 @@ proyecto-godot/
 │   ├── actors/
 │   │   ├── animals.gd       tabla de animales (velocidad, salto, habilidades)
 │   │   ├── kids.gd          diseño de los 5 niños (peinado, ropa, colores, lentes; PLAYER = "gafas")
-│   │   ├── animal_model.gd  modelos 3D de niño (segun kids.gd)/perro/gato/mono/pájaro con figuras + animacion
+│   │   ├── animal_model.gd  modelos 3D de niño (segun kids.gd) y los 8 animales con figuras + animacion
 │   │   └── racer.gd         fisica, salto, doble salto, vuelo, trepar, empujones, checkpoints, IA de rivales
 │   ├── ui/                  hud.gd (dibujado en _draw + controles tactiles), title.gd, animal_icons.gd (caritas 2D)
-│   └── world/               level_data.gd (datos y geometría de las 3 etapas), track.gd (construye la pista),
-│                            sweeper.gd, pusher.gd, balls.gd (bolas), bob_pad.gd (plataformas que flotan)
+│   └── world/               level_data.gd (datos y geometría de las 10 etapas), track.gd (construye la pista),
+│                            sweeper.gd, pusher.gd, balls.gd (bolas), bob_pad.gd (plataformas que flotan),
+│                            trap.gd (péndulos, lava, martillos, fantasmas, rocas), trick_pad.gd (placas que se rompen, balsas,
+│                            plataformas fantasma), doors.gd (puertas), waves.gd (olas), flow.gd (flechas), trampoline.gd
 └── tools/                   NO entra al juego (.gdignore): export_web.py, build_audio.py (sonidos; requiere numpy),
                              web/audio_fallback.js (audio al abrir por http://IP), web/portal.js (envío del avance), preview_kids.gd (foto de los niños:
                              & $env:GODOT --path proyecto-godot -s tools/preview_kids.gd -- C:/ruta/kids.png)
@@ -33,6 +35,8 @@ Todo usa coordenadas de pista: `d` = metros recorridos, `x` = lateral. `world(d,
 así la IA, la cámara y el HUD sirven igual en recta, subida o círculo. Cada etapa define `sections`, `profile` (alturas), `floors`, `voids` e `items`.
 - Etapa 2 (META a 410 m, sube 56 m): rampa 22, escalones 90, bolas 141, plataformas 217, muro 278, barras 312, cima 349.
 - Etapa 3 (radio 45 m, 2 vueltas de 283 m): vallas 30, barras 88, huecos 145, empujadores 195, curva final 248.
+- Etapas 4 a 10: cada una es una función de `level_data.gd` (`_hielo`, `_selva`, `_rapidos`, `_volcan`, `_bosque`, `_fabrica`, `_castillo`)
+  armada con `_pads`, `_gap`, `_zone`, `_row` y `_close`. `theme` elige el decorado, `sway` hace serpentear la pista y `night` activa la oscuridad.
 - Probar una etapa sola: `-- autotest etapa=2 desde=212` (`desde` = metro de salida, opcional).
 
 ## Tramos de la etapa 1 (d = metros recorridos)
@@ -50,10 +54,14 @@ así la IA, la cámara y el HUD sirven igual en recta, subida o círculo. Cada e
 | animal | velocidad | salto | habilidad |
 |---|---|---|---|
 | niño | 7,5 | 7,6 | equilibrado |
-| perro | 11,5 | 7,0 | el más rápido |
+| perro | 11,5 | 7,0 | rápido desde la partida |
 | gato | 9,5 | 8,0 | doble salto, empujón x0,55 |
 | mono | 8,5 | 9,3 | trepa paredes al empujar contra ellas |
 | pájaro | 6,5 (aire 10,5) | 7,2 | mantener SALTO = volar 2,6 s, luego planea |
+| ciervo | 10 (aire 12,5) | 8,6 | salto de unos 10 m de largo |
+| leopardo | 8,5 → 13,5 | 7,4 | acelera entre 0,5 y 2,5 s de carrera; un golpe lo reinicia |
+| pingüino | 8 (hielo, agua y bajadas: 12,5) | 7,4 | no resbala y la corriente lo arrastra menos |
+| búho | 7 (aire 10) | 7,4 | doble salto; mantener SALTO = planear sin gastar energía; ilumina la noche |
 
 ## Niños (scripts/actors/kids.gd)
 | id | nombre | peinado | ropa |

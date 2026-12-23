@@ -47,6 +47,8 @@ var ai_pad: Node3D = null        # plataforma a la que esta saltando
 var ai_gate: Node3D = null       # trampa que viene y si la va a mirar
 var ai_careful := true
 var ai_wait := 0.0
+var ai_falls := 0
+var ai_falls_sec := -1
 var _step_t := 0.0               # ritmo de los sonidos de aleteo / trepar
 var cp_index := 0
 var celebrate_t := 0.0
@@ -188,6 +190,13 @@ func respawn() -> void:
 	ai_last_d = dist
 	ai_stuck_t = 0.0
 	ai_pad = null
+	if ai and level.index >= 3:        # etapas 4 a 10: tras 3 caidas en un tramo usa el animal recomendado
+		var sec: int = level.section_at(dist)
+		ai_falls = ai_falls + 1 if sec == ai_falls_sec else 1
+		ai_falls_sec = sec
+		if ai_falls >= 3:
+			ai_pending = level.sections[sec]["best"]
+			ai_switch_t = 0.1
 	_puff()
 
 
@@ -447,6 +456,10 @@ func _ai_think(dt: float) -> Array:
 		mv = Vector2(clampf((lane - lat) * 0.6, -1.0, 1.0), -0.8).normalized() * ai_skill
 	if hold:
 		mv = Vector2(clampf((lane - lat) * 0.3, -0.5, 0.5), 0.0)
+	var cur_zone: Dictionary = level.zone_at(d)
+	if not cur_zone.is_empty() and float(cur_zone["vx"]) != 0.0:      # corriente o cinta de lado: compensarla y no ir por el borde
+		var push_x := -float(cur_zone["vx"]) / float(stats["speed"])
+		mv = Vector2(clampf((clampf(lane, -3.0, 3.0) - lat) * 0.3 + push_x, -0.8, 0.8), -0.75).normalized() * ai_skill
 	var void_near: Dictionary = level.void_at(d, 3.0)
 	var over_void := not void_near.is_empty()
 	if void_near.has("lanes") and not stats["fly"] and not pads:

@@ -1,4 +1,4 @@
-# Run Animals - 3 etapas (v0.3.1)
+# Run Animals - 10 etapas y 9 animales (v0.4.0)
 
     juego-web/       juego ya exportado (Godot 4.3, web)
     proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
@@ -10,9 +10,23 @@ Abre http://localhost:8060 (celular, misma wifi: `py -m http.server 8060 --bind 
 Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflare Pages (carpeta `juego-web`).
 
 ## Controles
-PC: WASD o flechas mover | Espacio saltar (pájaro: mantener para volar) | 1-5 elegir animal | Q / E animal anterior / siguiente | F empujar | M sonido.
-En los resultados: Enter etapa siguiente | R repetir. En la portada: 1-3 o clic para elegir la etapa.
+PC: WASD o flechas mover | Espacio saltar (pájaro y búho: mantener para volar / planear) | 1-9 elegir animal | Q / E animal anterior / siguiente | F empujar | M sonido.
+En los resultados: Enter etapa siguiente | R repetir. En la portada: 1-9, 0 (etapa 10) o clic para elegir la etapa.
 Celular (horizontal o vertical): joystick en la mitad izquierda | botones SALTO / VOLAR y EMPUJAR | parlante (arriba a la derecha) silencia | tocar un animal abajo.
+
+## Novedades v0.4.0 - 7 etapas y 4 animales
+1. Animales: CIERVO (salto muy largo), LEOPARDO (parte lento y, tras 2,5 s sin chocar, es el más rápido), PINGÜINO (no resbala
+   y es veloz en hielo, agua y bajadas) y BÚHO (doble salto, planea sin gastar energía y de noche ilumina la pista). Cada uno con su sonido.
+2. Etapas nuevas:
+   4 EL HIELO: suelo resbaloso, bolas de nieve, placas que se rompen, carámbanos que se balancean.
+   5 LA SELVA: troncos colgantes, barrancos, cocos rodantes, muro de lianas.
+   6 LOS RÁPIDOS: corriente que arrastra, olas, balsas que se mueven.
+   7 EL VOLCÁN: chorros de lava, rocas que caen con sombra de aviso, suelo que se desmorona.
+   8 BOSQUE NOCTURNO: oscuridad, fantasmas, plataformas que aparecen y desaparecen.
+   9 LA FÁBRICA: cintas transportadoras, martillos, trampolines.
+   10 EL CASTILLO: cañones, puertas que suben y bajan, hachas, torre y salón con un poco de todo.
+3. Portada con las 10 etapas (todas abiertas) y selector de 9 animales (en dos filas si no caben en una).
+4. Los rivales usan los animales nuevos y esperan o esquivan cada trampa. Las etapas 1 a 3 mantienen su recorrido.
 
 ## Novedades v0.3.1 - seguridad
 1. La página solo ejecuta código propio: sin `eval`, sin scripts agregados y sin conexión a otros sitios (CSP).

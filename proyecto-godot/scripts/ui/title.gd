@@ -99,7 +99,7 @@ func _draw() -> void:
 		var pos := Vector2(x0 + gap * (i % cols), y + row * 135.0 * u - absf(sin(t * 3.0 + i)) * 10.0 * u)
 		draw_circle(pos, 40.0 * u, Animals.DATA[kind]["color"])
 		Icons.draw(self, kind, pos, 28.0 * u)
-		_text(Animals.DATA[kind]["name"], Vector2(pos.x, y + row * 135.0 * u + 62.0 * u), minf(17.0 * u, gap / 5.0), INK)
+		_text(Animals.DATA[kind]["name"], Vector2(pos.x, y + row * 135.0 * u + 62.0 * u), minf(17.0 * u, gap / 5.6), INK)
 	# un boton por etapa: 5 x 2 en horizontal, 2 x 5 en vertical
 	_btns.clear()
 	var bc := 5 if not tall else 2
@@ -118,7 +118,7 @@ func _draw() -> void:
 		bsb.border_color = Color(1.0, 0.85, 0.3)
 		draw_style_box(bsb, btn.grow(sin(t * 4.0 - i * 0.7) * 1.5 * u))
 		_text("ETAPA %d" % (i + 1), btn.get_center() + Vector2(0, -8.0 * u), 19.0 * u, Color.WHITE, 5.0 * u)
-		_text(Level.NAMES[i], btn.get_center() + Vector2(0, 22.0 * u), minf(26.0 * u, bw / 8.6), Color.WHITE, 6.0 * u)
+		_text(Level.NAMES[i], btn.get_center() + Vector2(0, 22.0 * u), minf(26.0 * u, bw / maxf(8.6, String(Level.NAMES[i]).length() * 0.72)), Color.WHITE, 6.0 * u)
 	_text("Elige una etapa para empezar", Vector2(cx, minf(card.end.y + 38.0 * u, size.y - 12.0 * u)), 22.0 * u, Color.WHITE, 6.0 * u)
 	var ver := "v" + str(ProjectSettings.get_setting("application/config/version", "0.1"))
 	var vw := font.get_string_size(ver, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * u)).x
