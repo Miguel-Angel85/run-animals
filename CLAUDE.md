@@ -4,7 +4,7 @@ Juego de carreras 3D estilo show de obstáculos, hecho en **Godot 4.3** (rendere
 Un niño corre contra 4 rivales (IA) y en cualquier momento puede **transformarse en un animal** y adquirir su velocidad y habilidad:
 niño (equilibrado), perro (rápido), gato (doble salto, casi no lo empujan), mono (trepa muros, salta alto), pájaro (vuela),
 ciervo (salto muy largo), leopardo (acelera al correr), pingüino (rápido en hielo, agua y bajadas), búho (planea, ve de noche).
-Versión actual: **v0.4.1 (10 etapas, 9 animales; sonidos, empujones y capas de seguridad)**.
+Versión actual: **v0.4.2 (10 etapas, 9 animales; sonidos, empujones y capas de seguridad)**.
 
 ## Reglas de trabajo (siempre)
 - Responde en **español**.
@@ -24,7 +24,7 @@ minijuegos/
     └── run-animals/         ESTE repositorio
         ├── CLAUDE.md
         ├── LEEME.md         novedades por versión
-        ├── LICENSE.txt      derechos de autor (Miguel Peñaloza); LICENCIAS_TERCEROS.txt lo genera export_web.py
+        ├── LICENSE.txt      derechos de autor (Juegos Tomas); LICENCIAS_TERCEROS.txt lo genera export_web.py
         ├── juego-web/       build web (se genera; NO se edita a mano)
         └── proyecto-godot/  proyecto de Godot (ver su README.md)
 ```
