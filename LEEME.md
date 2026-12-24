@@ -15,10 +15,10 @@ En los resultados: Enter etapa siguiente | R repetir. En la portada: 1-9, 0 (eta
 Celular (horizontal o vertical): joystick en la mitad izquierda | botones SALTO / VOLAR y EMPUJAR | parlante (arriba a la derecha) silencia | tocar un animal abajo.
 
 ## Licencia
-© 2026 Miguel Peñalosa. Todos los derechos reservados: ver `LICENSE.txt`. Godot Engine y sus componentes: ver `LICENCIAS_TERCEROS.txt`.
+© 2026 Miguel Peñaloza. Todos los derechos reservados: ver `LICENSE.txt`. Godot Engine y sus componentes: ver `LICENCIAS_TERCEROS.txt`.
 
 ## Novedades v0.4.1 - licencia y créditos
-- Portada: "© 2026 Miguel Peñalosa · Créditos" abre los derechos de autor y las licencias de Godot (tecla C; Esc cierra).
+- Portada: "© 2026 Miguel Peñaloza · Créditos" abre los derechos de autor y las licencias de Godot (tecla C; Esc cierra).
 - El build incluye `licencias.html` con los mismos textos. El juego en sí no cambia.
 
 ## Novedades v0.4.0 - 7 etapas y 4 animales

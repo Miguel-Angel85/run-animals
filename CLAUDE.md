@@ -24,7 +24,7 @@ minijuegos/
     └── run-animals/         ESTE repositorio
         ├── CLAUDE.md
         ├── LEEME.md         novedades por versión
-        ├── LICENSE.txt      derechos de autor (Miguel Peñalosa); LICENCIAS_TERCEROS.txt lo genera export_web.py
+        ├── LICENSE.txt      derechos de autor (Miguel Peñaloza); LICENCIAS_TERCEROS.txt lo genera export_web.py
         ├── juego-web/       build web (se genera; NO se edita a mano)
         └── proyecto-godot/  proyecto de Godot (ver su README.md)
 ```

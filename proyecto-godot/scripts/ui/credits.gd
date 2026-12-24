@@ -2,7 +2,7 @@ extends Control
 ## Creditos: derechos de autor del juego y licencias de terceros (Godot obliga a incluir su texto MIT).
 ## La portada (title.gd) lo abre y le pasa los eventos con handle(); mientras esta abierto no se elige etapa.
 
-const AUTOR := "© 2026 Miguel Peñalosa"
+const AUTOR := "© 2026 Miguel Peñaloza"
 const INK := Color(0.2, 0.06, 0.38)
 
 var body: RichTextLabel
@@ -11,7 +11,7 @@ var _close := Rect2()
 
 static func texto() -> String:
 	return "RUN ANIMALS\nCopyright " + AUTOR + ". Todos los derechos reservados.\n\n" \
-		+ "El código, gráficos, música, textos, personajes y demás contenido de Run Animals pertenecen a Miguel Peñalosa.\n\n" \
+		+ "El código, gráficos, música, textos, personajes y demás contenido de Run Animals pertenecen a Miguel Peñaloza.\n\n" \
 		+ "Se permite jugar y usar el sitio solo para uso personal. Sin autorización escrita, se prohíbe copiar, modificar, " \
 		+ "redistribuir, revender, publicar en otros sitios o crear obras derivadas.\n\n" \
 		+ "Los componentes de terceros (como Godot Engine) se rigen por sus propias licencias, que aparecen a continuación.\n\n\n" + terceros()
