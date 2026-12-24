@@ -20,13 +20,13 @@ proyecto-godot/
 │   │   ├── kids.gd          diseño de los 5 niños (peinado, ropa, colores, lentes; PLAYER = "gafas")
 │   │   ├── animal_model.gd  modelos 3D de niño (segun kids.gd) y los 8 animales con figuras + animacion
 │   │   └── racer.gd         fisica, salto, doble salto, vuelo, trepar, empujones, checkpoints, IA de rivales
-│   ├── ui/                  hud.gd (dibujado en _draw + controles tactiles), title.gd, animal_icons.gd (caritas 2D)
+│   ├── ui/                  hud.gd (dibujado en _draw + controles tactiles), title.gd, credits.gd (derechos de autor y licencias), animal_icons.gd (caritas 2D)
 │   └── world/               level_data.gd (datos y geometría de las 10 etapas), track.gd (construye la pista),
 │                            sweeper.gd, pusher.gd, balls.gd (bolas), bob_pad.gd (plataformas que flotan),
 │                            trap.gd (péndulos, lava, martillos, fantasmas, rocas), trick_pad.gd (placas que se rompen, balsas,
 │                            plataformas fantasma), doors.gd (puertas), waves.gd (olas), flow.gd (flechas), trampoline.gd
 └── tools/                   NO entra al juego (.gdignore): export_web.py, build_audio.py (sonidos; requiere numpy),
-                             web/audio_fallback.js (audio al abrir por http://IP), web/portal.js (envío del avance), preview_kids.gd (foto de los niños:
+                             licencias.gd (textos de terceros), web/audio_fallback.js (audio al abrir por http://IP), web/portal.js (envío del avance), preview_kids.gd (foto de los niños:
                              & $env:GODOT --path proyecto-godot -s tools/preview_kids.gd -- C:/ruta/kids.png)
 ```
 

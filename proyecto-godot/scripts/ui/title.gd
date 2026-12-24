@@ -4,6 +4,7 @@ extends Control
 const Icons := preload("res://scripts/ui/animal_icons.gd")
 const Animals := preload("res://scripts/actors/animals.gd")
 const Level := preload("res://scripts/world/level_data.gd")
+const Credits := preload("res://scripts/ui/credits.gd")
 const STAGE_COLORS := [Color(1.0, 0.45, 0.65), Color(0.3, 0.72, 0.4), Color(0.35, 0.55, 0.98), Color(0.35, 0.75, 0.92),
 	Color(0.2, 0.55, 0.3), Color(0.15, 0.45, 0.85), Color(0.88, 0.3, 0.12), Color(0.35, 0.27, 0.6), Color(0.88, 0.55, 0.15), Color(0.6, 0.3, 0.55)]
 const INK := Color(0.2, 0.06, 0.38)
@@ -12,10 +13,14 @@ var t := 0.0
 var font: Font
 var _going := false
 var _btns: Array = []
+var _credits: Control
+var _credits_btn := Rect2()
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
+	_credits = Credits.new()
+	add_child(_credits)
 	if "autotest" in Game.test_args:
 		_start.call_deferred(Game.stage)
 
@@ -35,14 +40,22 @@ func _start(stage: int) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if _credits.visible:
+		_credits.handle(e)
+		return
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed):
 		var p: Vector2 = make_input_local(e).position
+		if _credits_btn.has_point(p):
+			_credits.open()
+			return
 		for i in _btns.size():
 			if (_btns[i] as Rect2).has_point(p):
 				_start(i)
 	elif e is InputEventKey and e.pressed:
 		if e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			_start(0)
+		elif e.keycode == KEY_C and not e.echo:
+			_credits.open()
 		elif e.keycode >= KEY_0 and e.keycode <= KEY_9:      # 0 = etapa 10
 			_start(posmod(e.keycode - KEY_1, 10))
 
@@ -120,6 +133,9 @@ func _draw() -> void:
 		_text("ETAPA %d" % (i + 1), btn.get_center() + Vector2(0, -8.0 * u), 19.0 * u, Color.WHITE, 5.0 * u)
 		_text(Level.NAMES[i], btn.get_center() + Vector2(0, 22.0 * u), minf(26.0 * u, bw / maxf(8.6, String(Level.NAMES[i]).length() * 0.72)), Color.WHITE, 6.0 * u)
 	_text("Elige una etapa para empezar", Vector2(cx, minf(card.end.y + 38.0 * u, size.y - 12.0 * u)), 22.0 * u, Color.WHITE, 6.0 * u)
+	# derechos de autor y creditos (abajo a la izquierda; tecla C)
+	_credits_btn = Rect2(0.0, size.y - 64.0 * u, 350.0 * u, 64.0 * u)
+	draw_string(font, Vector2(12.0 * u, size.y - 12.0 * u), Credits.AUTOR + " · Créditos", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * u), Color(1, 1, 1, 0.95))
 	var ver := "v" + str(ProjectSettings.get_setting("application/config/version", "0.1"))
 	var vw := font.get_string_size(ver, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * u)).x
 	draw_string(font, Vector2(size.x - vw - 10.0 * u, size.y - 10.0 * u), ver, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * u), Color(1, 1, 1, 0.8))

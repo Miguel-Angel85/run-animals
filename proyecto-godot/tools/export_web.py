@@ -12,7 +12,7 @@ Uso (desde la raiz del repositorio):  py proyecto-godot/tools/export_web.py [rut
 - El motor exige "Secure Context" (HTTPS o localhost); se quita esa comprobacion para poder abrir el juego en el
   celular por http://IP-DE-TU-PC:8060 (build sin hilos, no lo necesita).
 """
-import base64, hashlib, json, os, re, shutil, subprocess, sys
+import base64, hashlib, html as html_lib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(os.path.dirname(ROOT), 'juego-web')
@@ -131,6 +131,17 @@ csp = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval' %s; style-src %
 html = html.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n\t\t<meta http-equiv="Content-Security-Policy" content="{csp}">', 1)
 assert 'Content-Security-Policy' in html
 escribir(html_path, html)
+# licencias: LICENSE.txt (la del juego) y las de Godot y sus componentes, que es obligatorio entregar junto con el juego.
+# En la web van como pagina porque el portal no publica archivos .txt
+REPO = os.path.dirname(ROOT)
+terceros = os.path.join(REPO, 'LICENCIAS_TERCEROS.txt')
+subprocess.run([godot, '--headless', '--path', ROOT, '-s', 'tools/licencias.gd', '--', terceros], check=True)
+textos = [open(f, encoding='utf-8').read() for f in (os.path.join(REPO, 'LICENSE.txt'), terceros)]
+assert 'Permission is hereby granted' in textos[1], 'falta la licencia MIT de Godot'
+escribir(terceros, textos[1])
+escribir(os.path.join(OUT, 'licencias.html'), '<!DOCTYPE html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
+         '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Run Animals - Licencias</title>\n</head>\n<body>\n'
+         + ''.join('<pre>' + html_lib.escape(t) + '</pre>\n' for t in textos) + '</body>\n</html>\n')
 escribir(os.path.join(OUT, '_headers'), f'''/*
   Content-Security-Policy: frame-ancestors {PORTAL}
   X-Content-Type-Options: nosniff
