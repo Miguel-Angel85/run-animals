@@ -13,6 +13,7 @@ proyecto-godot/
 │   └── world/               track.tscn (cielo, sol, pista), sweeper.tscn (barra giratoria), pusher.tscn (empujador)
 ├── scripts/
 │   ├── game.gd              autoload Game: etapa elegida
+│   ├── ui/pausa.gd          autoload Pausa: botón de pausa y tecla P
 │   ├── audio/sfx.gd         autoload Sfx: efectos, música y silencio
 │   ├── main.gd              spawn, cuenta regresiva, posiciones, llegada, camara, autotest, teclas (_bind)
 │   ├── actors/

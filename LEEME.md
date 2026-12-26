@@ -1,4 +1,4 @@
-# Run Animals - 10 etapas y 9 animales (v0.4.2)
+# Run Animals - 10 etapas y 9 animales (v0.4.3)
 
     juego-web/       juego ya exportado (Godot 4.3, web)
     proyecto-godot/  proyecto fuente (ver proyecto-godot/README.md)
@@ -10,12 +10,16 @@ Abre http://localhost:8060 (celular, misma wifi: `py -m http.server 8060 --bind 
 Abrir index.html con doble clic no funciona. Se sube igual que Globo a Cloudflare Pages (carpeta `juego-web`).
 
 ## Controles
+Pausa: botón en la parte de arriba, o tecla P en el PC.
 PC: WASD o flechas mover | Espacio saltar (pájaro y búho: mantener para volar / planear) | 1-9 elegir animal | Q / E animal anterior / siguiente | F empujar | M sonido.
 En los resultados: Enter etapa siguiente | R repetir. En la portada: 1-9, 0 (etapa 10) o clic para elegir la etapa.
 Celular (horizontal o vertical): joystick en la mitad izquierda | botones SALTO / VOLAR y EMPUJAR | parlante (arriba a la derecha) silencia | tocar un animal abajo.
 
 ## Licencia
 © 2026 Juegos Tomas. Todos los derechos reservados: ver `LICENSE.txt`. Godot Engine y sus componentes: ver `LICENCIAS_TERCEROS.txt`.
+
+## Novedades v0.4.3 (pausa)
+- Botón de pausa mientras se juega (en el PC, también la tecla P). Detiene el juego y el sonido hasta tocar CONTINUAR.
 
 ## Novedades v0.4.2 (créditos)
 - La licencia, los créditos de la portada y `licencias.html` dicen "Juegos Tomas", sin nombre personal.
