@@ -31,6 +31,7 @@ var player_section := -1
 var banner_t := 99.0
 var done_t := 0.0
 var autotest := false
+var aim_k := 0.0                 # 0 normal .. 1 mirando lejos
 var _log_t := 0.0
 
 
@@ -74,7 +75,7 @@ func _bind() -> void:
 	var keys := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
-		"jump": [KEY_SPACE], "push": [KEY_F], "restart": [KEY_R], "next": [KEY_ENTER, KEY_KP_ENTER],
+		"jump": [KEY_SPACE], "push": [KEY_F], "run": [KEY_SHIFT], "crouch": [KEY_C], "aim": [KEY_Z], "restart": [KEY_R], "next": [KEY_ENTER, KEY_KP_ENTER],
 		"animal_prev": [KEY_Q], "animal_next": [KEY_E],
 	}
 	for i in Animals.ORDER.size():
@@ -215,6 +216,8 @@ func _camera(dt: float) -> void:
 	var portrait := vp.y > vp.x
 	cam.keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
 	cam.fov = 70.0 if portrait else 62.0
+	aim_k = move_toward(aim_k, 1.0 if state == "race" and Input.is_action_pressed("aim") else 0.0, dt * 4.0)
+	cam.fov *= lerpf(1.0, 0.74, aim_k)      # apuntar: mira de cerca lo que viene mas adelante
 	var back := 6.8 if portrait else 8.5
 	var high := 4.4 if portrait else 5.2
 	var target := player.global_position
@@ -223,7 +226,7 @@ func _camera(dt: float) -> void:
 	target.y = maxf(target.y, level.floor_y(d) - 4.0)
 	var desired: Vector3 = level.world(d - back, x * 0.75, target.y + high)
 	cam.global_position = cam.global_position.lerp(desired, 1.0 - exp(-6.0 * dt))
-	cam.look_at(level.world(d + 5.0, x * 0.85, target.y + 1.0 + level.slope(d) * 5.0))
+	cam.look_at(level.world(d + 5.0 + 7.0 * aim_k, x * 0.85, target.y + 1.0 + level.slope(d) * 5.0))
 
 
 func _autotest_log(dt: float) -> void:

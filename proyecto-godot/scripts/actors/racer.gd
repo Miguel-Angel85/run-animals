@@ -11,6 +11,9 @@ const GRAVITY := 20.0
 const CHANGE_COOLDOWN := 1.5     # segundos entre cambios de animal
 const PUSH_COOLDOWN := 1.0       # segundos entre empujones
 const PUSH_RANGE := 2.4
+const RUN := 1.28                # cuanto mas rapido va el jugador al correr
+const RUN_TIME := 4.0            # segundos de aliento; se recupera en RUN_REST
+const RUN_REST := 5.0
 const FLY_TIME := 2.6            # energia de vuelo del pajaro (s); se recarga en el suelo
 const MASK_WORLD := 1
 const MASK_HAZARD := 4
@@ -39,6 +42,11 @@ var level: RefCounted            # scripts/world/level_data.gd (lo asigna main.g
 var dist := 0.0                  # posicion en la pista: metros recorridos y lateral
 var lat := 0.0
 var checkpoint_d := 6.0
+var corre := false               # corriendo (Shift o boton CORRER); solo el jugador
+var agacha := false              # agachado: va lento, pero los golpes casi no lo mueven
+var breath := 1.0                # aliento para correr, de 0 a 1
+var tired := false               # se quedo sin aliento: espera a recuperar un poco
+var low_k := 0.0
 var push_cd := 0.0
 var push_t := 0.0                # pose de empujon
 var air_t := 0.0
@@ -151,7 +159,7 @@ func _push_target() -> Node3D:
 func knock(impulse: Vector3, stun_time := -1.0) -> void:
 	if knock_immune > 0.0 or finished:
 		return
-	var k: float = stats["knock"]
+	var k: float = stats["knock"] * lerpf(1.0, 0.35, low_k)      # agachado aguanta los golpes
 	velocity.x = impulse.x * k
 	velocity.z = impulse.z * k
 	velocity.y = maxf(velocity.y, impulse.y * k)
@@ -229,6 +237,8 @@ func _physics_process(dt: float) -> void:
 			jump_held = Input.is_action_pressed("jump")
 			if Input.is_action_just_pressed("push"):
 				push()
+			corre = Input.is_action_pressed("run")
+			agacha = Input.is_action_pressed("crouch")
 
 	var dir := track_dir(move.x, -move.y)      # adelante = seguir la pista, tambien en las curvas
 	if dir.length() > 1.0:
@@ -253,6 +263,13 @@ func _physics_process(dt: float) -> void:
 			spd *= 0.85
 	if swim:
 		spd = stats["swim"]
+	corre = corre and not agacha and not tired and dir.length() > 0.3 and can_move and not finished
+	breath = clampf(breath + (-dt / RUN_TIME if corre else dt / RUN_REST), 0.0, 1.0)
+	tired = breath <= 0.0 or (tired and breath < 0.25)
+	low_k = move_toward(low_k, 1.0 if agacha and on_floor and not finished else 0.0, dt * 6.0)
+	if corre:
+		spd *= RUN
+	spd *= lerpf(1.0, 0.55, low_k)
 	var control := 0.12 if stun > 0.0 else 1.0
 	var accel := (grip if on_floor else 16.0) * control
 	velocity.x = move_toward(velocity.x, dir.x * spd, accel * dt)
@@ -328,6 +345,7 @@ func _physics_process(dt: float) -> void:
 	model.animate(hv.length(), is_on_floor(), velocity.y, dt, flying)
 	var lunge := sin(push_t / 0.28 * PI) * 0.45 if push_t > 0.0 else 0.0
 	model.position = Vector3(-sin(facing), 0.0, -cos(facing)) * lunge
+	model.scale.y = 1.0 - 0.34 * low_k
 	if push_t > 0.0:
 		model.pose_push()
 	_update_checkpoint()

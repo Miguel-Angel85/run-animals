@@ -1,6 +1,6 @@
 extends Control
 ## HUD dibujado en _draw: posicion, tiempo, barra de progreso, cartel del tramo, selector de animales,
-## energia de vuelo, cuenta regresiva, resultados y controles tactiles (joystick + SALTO).
+## energia de vuelo, cuenta regresiva, resultados y controles tactiles (ui/mando.gd).
 ## energia de vuelo, vueltas, silencio y boton EMPUJAR.
 ## Todo escala con u = lado menor / 720, asi se ve bien en PC, celular horizontal y vertical.
 
@@ -14,11 +14,11 @@ const INK := Color(0.16, 0.06, 0.3, 0.9)
 var main: Node = null
 var font: Font
 var touch_mode := false
-var joy_index := -1
-var joy_center := Vector2.ZERO
-var joy_pos := Vector2.ZERO
-var jump_index := -1
-var push_index := -1
+## Botones de celular: ver ui/mando.gd.
+const MANDO := preload("res://scripts/ui/mando.gd")
+var mando := MANDO.new({"tinte": Color(1.0, 0.80, 0.30), "gorro": "orejas", "ataque": "empujon", "marco": 0, "centro": "punto",
+	"acciones": {"run": "run", "fire": "push", "jump": "jump", "crouch": "crouch", "aim": "aim"},
+	"ejes": ["move_left", "move_right", "move_forward", "move_back"], "alto": 0.15})
 var results_btn := Rect2()
 var repeat_btn := Rect2()
 var version := ""
@@ -47,8 +47,8 @@ func _slot_rects() -> Array:
 	var u := _u()
 	var n := Animals.ORDER.size()
 	var gap := 12.0 * u
-	# con controles tactiles en horizontal, los botones van entre el joystick y SALTO
-	var room := size.x * 0.96 if _portrait() or not touch_mode else size.x - 470.0 * u
+	# con controles tactiles en horizontal, los animales van entre la palanca y los botones de la derecha
+	var room := size.x * 0.96 if _portrait() or not touch_mode else size.x - 670.0 * u
 	var s := minf(104.0 * u, (room - gap * (n - 1)) / n)
 	var cols := n
 	if s < 76.0 * u:      # no caben en una fila: dos
@@ -59,42 +59,32 @@ func _slot_rects() -> Array:
 	for i in n:
 		var row := i / cols
 		var in_row := mini(cols, n - row * cols)
-		var x0 := (size.x - in_row * s - (in_row - 1) * gap) * 0.5
+		var x0 := _mid_x() - (in_row * s + (in_row - 1) * gap) * 0.5
 		out.append(Rect2(x0 + (i % cols) * (s + gap), size.y - 16.0 * u - (rows - row) * s - (rows - row - 1) * gap, s, s))
 	return out
 
 
-func _jump_radius() -> float:
-	return 80.0 * _u()
+## Centro de la fila de animales (corrido a la izquierda si estan los botones tactiles al lado).
+func _mid_x() -> float:
+	return size.x * 0.5 if _portrait() or not touch_mode else size.x * 0.5 - 75.0 * _u()
 
 
-func _jump_center() -> Vector2:
-	var u := _u()
-	var r := _jump_radius()
-	if _portrait():
-		var sl: Rect2 = _slot_rects()[0]
-		return Vector2(size.x - r - 50.0 * u, sl.position.y - r - 50.0 * u)
-	return Vector2(size.x - r - 34.0 * u, size.y - r - 34.0 * u)
+## Medidas del mando; de pie va arriba de los animales.
+func _mide() -> void:
+	var sl: Rect2 = _slot_rects()[0]
+	mando.medir(size, _u(), size.y - sl.position.y + 34.0 * _u() if _portrait() else 0.0)
+	var pl: Node = main.player
+	mando.extras = [["fire", "push", "EMPUJAR", "empujon", 1.0 - pl.push_cd / Racer.PUSH_COOLDOWN], ["run", "run", "CORRER", "run", pl.breath]]
+	if pl.stats.get("fly", false) or pl.stats.has("glide"):
+		mando.extras.append(["jump", "jump", "VOLAR", "jump", 1.0])
 
 
-func _push_radius() -> float:
-	return 58.0 * _u()
-
-
-func _push_center() -> Vector2:
-	return _jump_center() + (Vector2(-20.0, -165.0) if _portrait() else Vector2(-10.0, -160.0)) * _u()
+func _exit_tree() -> void:
+	mando.suelta_todo()
 
 
 func _mute_center() -> Vector2:
 	return Vector2(size.x - 40.0 * _u(), (128.0 if _portrait() else 44.0) * _u())
-
-
-func _joy_home() -> Vector2:
-	var u := _u()
-	if _portrait():
-		var sl: Rect2 = _slot_rects()[0]
-		return Vector2(150.0 * u, sl.position.y - 150.0 * u)
-	return Vector2(140.0 * u, size.y - 150.0 * u)
 
 
 # ---------------------------------------------------------------- input
@@ -107,33 +97,14 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			if _tap(p):
 				return
-			if p.distance_to(_jump_center()) < _jump_radius() * 1.25:
-				jump_index = e.index
-				Input.action_press("jump")
-			elif p.distance_to(_push_center()) < _push_radius() * 1.2:
-				push_index = e.index
-				Input.action_press("push")
-			elif p.x < size.x * 0.6 and joy_index == -1:
-				joy_index = e.index
-				joy_center = p
-				joy_pos = p
+			if main.state != "done":
+				_mide()
+				mando.toca(e.index, p)
 		else:
-			if e.index == jump_index:
-				jump_index = -1
-				Input.action_release("jump")
-			if e.index == push_index:
-				push_index = -1
-				Input.action_release("push")
-			if e.index == joy_index:
-				joy_index = -1
-				_set_joy(Vector2.ZERO)
+			mando.suelta(e.index)
 	elif e is InputEventScreenDrag:
-		if e.index == joy_index:
-			joy_pos = (make_input_local(e) as InputEventScreenDrag).position
-			var v := (joy_pos - joy_center) / (85.0 * _u())
-			if v.length() > 1.0:
-				v = v.normalized()
-			_set_joy(v)
+		var d := make_input_local(e) as InputEventScreenDrag
+		mando.mueve(e.index, d.position, d.relative)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_tap((make_input_local(e) as InputEventMouseButton).position)
 
@@ -156,23 +127,6 @@ func _tap(p: Vector2) -> bool:
 			main.player_choose(i)
 			return true
 	return false
-
-
-func _set_joy(v: Vector2) -> void:
-	_axis("move_left", "move_right", v.x)
-	_axis("move_forward", "move_back", v.y)
-
-
-func _axis(neg: String, pos: String, val: float) -> void:
-	if val < -0.15:
-		Input.action_press(neg, minf(-val * 1.15, 1.0))
-		Input.action_release(pos)
-	elif val > 0.15:
-		Input.action_press(pos, minf(val * 1.15, 1.0))
-		Input.action_release(neg)
-	else:
-		Input.action_release(neg)
-		Input.action_release(pos)
 
 
 # ---------------------------------------------------------------- dibujo
@@ -298,13 +252,17 @@ func _draw_slots(u: float) -> void:
 	# energia de vuelo del pajaro
 	if pl.stats.get("fly", false):
 		var r0: Rect2 = rects[0]
-		var bw := minf(570.0 * u, size.x * 0.9)
-		var bar := Rect2((size.x - bw) * 0.5, r0.position.y - 26.0 * u, bw, 14.0 * u)
+		var bw := minf(570.0 * u, size.x * 0.9 if _portrait() or not touch_mode else size.x - 670.0 * u)
+		var bar := Rect2(_mid_x() - bw * 0.5, r0.position.y - 26.0 * u, bw, 14.0 * u)
 		_panel(bar, Color(0, 0, 0, 0.45), 7.0 * u)
 		var f := clampf(pl.stamina / Racer.FLY_TIME, 0.0, 1.0)
 		if f > 0.0:
 			_panel(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(0.4, 0.85, 1.0), 7.0 * u)
 		_text("VUELO", Vector2(bar.position.x + 8.0 * u, bar.position.y - 6.0 * u), 18.0 * u, Color(0.7, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT, 5.0 * u)
+	if pl.breath < 0.999 and not touch_mode:      # aliento para correr (en celular se ve en el boton)
+		var rb := Rect2(size.x * 0.5 - 110.0 * u, (rects[0] as Rect2).position.y - 62.0 * u, 220.0 * u, 10.0 * u)
+		_panel(rb, Color(0, 0, 0, 0.45), 5.0 * u)
+		_panel(Rect2(rb.position, Vector2(maxf(rb.size.x * pl.breath, 10.0 * u), rb.size.y)), Color(1.0, 0.8, 0.3), 5.0 * u)
 	for i in rects.size():
 		var kind: String = Animals.ORDER[i]
 		var data: Dictionary = Animals.DATA[kind]
@@ -329,31 +287,15 @@ func _draw_slots(u: float) -> void:
 	var info: Dictionary = Animals.DATA[pl.animal]
 	var r0b: Rect2 = rects[0]
 	if not pl.stats.get("fly", false):
-		_text("%s: %s" % [info["name"], info["skill"]], Vector2(size.x * 0.5, r0b.position.y - 20.0 * u), 22.0 * u, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
+		_text("%s: %s" % [info["name"], info["skill"]], Vector2(_mid_x(), r0b.position.y - 20.0 * u), 22.0 * u, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
 
 
-func _draw_touch(u: float) -> void:
-	var jc := _jump_center()
-	var jr := _jump_radius()
-	var pressed := jump_index != -1
-	draw_circle(jc, jr, Color(1.0, 0.85, 0.25, 0.75 if pressed else 0.5))
-	draw_arc(jc, jr, 0.0, TAU, 40, Color(1, 1, 1, 0.9), 4.0 * u)
-	var label := "VOLAR" if main.player.stats.get("fly", false) or main.player.stats.has("glide") else "SALTO"
-	_text(label, jc + Vector2(0, 10.0 * u), 30.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 6.0 * u)
-	var pc := _push_center()
-	var pr := _push_radius()
-	var ready_p: bool = main.player.push_cd <= 0.0
-	draw_circle(pc, pr, Color(1.0, 0.35, 0.5, 0.75 if push_index != -1 else (0.55 if ready_p else 0.25)))
-	draw_arc(pc, pr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - main.player.push_cd / Racer.PUSH_COOLDOWN), 36, Color(1, 1, 1, 0.9), 4.0 * u)
-	_text("EMPUJAR", pc + Vector2(0, 7.0 * u), 21.0 * u, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
-	var c := joy_center if joy_index != -1 else _joy_home()
-	var k := joy_pos if joy_index != -1 else c
-	var rad := 85.0 * u
-	if k.distance_to(c) > rad:
-		k = c + (k - c).normalized() * rad
-	draw_circle(c, rad, Color(1, 1, 1, 0.16))
-	draw_arc(c, rad, 0.0, TAU, 40, Color(1, 1, 1, 0.5), 3.0 * u)
-	draw_circle(k, 38.0 * u, Color(1, 1, 1, 0.55))
+func _draw_touch(_u1: float) -> void:
+	if main.state == "done":
+		mando.suelta_todo()
+		return
+	_mide()
+	mando.pinta(self)
 
 
 func _draw_center(u: float) -> void:
@@ -368,7 +310,7 @@ func _draw_center(u: float) -> void:
 	elif main.state == "race" and main.race_time < 0.9:
 		_text("¡YA!", Vector2(c.x, c.y), 160.0 * u, Color(0.5, 1.0, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 18.0 * u)
 	elif main.state == "race" and main.race_time < 7.0 and not touch_mode:
-		_text("Mover: WASD / flechas    Saltar: Espacio (pajaro: mantener para volar)    Empujar: F    Animal: 1-9, Q / E    Sonido: M", Vector2(c.x, size.y - 178.0 * u), minf(20.0 * u, size.x / 58.0), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
+		_text("Mover: WASD / flechas    Correr: Shift    Saltar: Espacio (pájaro: mantener para volar)    Agacharse: C    Mirar lejos: Z    Empujar: F    Animal: 1-9, Q / E    Sonido: M", Vector2(c.x, size.y - 178.0 * u), minf(20.0 * u, size.x / 78.0), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 5.0 * u)
 	if main.state == "done" and main.done_t <= 1.2 and main.player.finished:
 		_text("¡LLEGASTE %dº!" % main.player.place, Vector2(c.x, c.y - 40.0 * u), 96.0 * u, Color(1.0, 0.9, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 16.0 * u)
 

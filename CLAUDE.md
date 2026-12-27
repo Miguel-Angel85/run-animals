@@ -4,7 +4,7 @@ Juego de carreras 3D estilo show de obstáculos, hecho en **Godot 4.3** (rendere
 Un niño corre contra 4 rivales (IA) y en cualquier momento puede **transformarse en un animal** y adquirir su velocidad y habilidad:
 niño (equilibrado), perro (rápido), gato (doble salto, casi no lo empujan), mono (trepa muros, salta alto), pájaro (vuela),
 ciervo (salto muy largo), leopardo (acelera al correr), pingüino (rápido en hielo, agua y bajadas), búho (planea, ve de noche).
-Versión actual: **v0.4.3 (10 etapas, 9 animales; sonidos, empujones y capas de seguridad)**.
+Versión actual: **v0.5.0 (10 etapas, 9 animales; sonidos, empujones y capas de seguridad)**.
 
 ## Reglas de trabajo (siempre)
 - Responde en **español**.
@@ -70,7 +70,7 @@ Los "ERROR: Parameter "m" is null (mesh_get_surface_count)" del modo `--headless
 - Capas de física: 1 = mundo sólido, 2 = corredores, 3 = obstáculos que empujan (Area3D que llaman `knock()`).
 - Trampas de las etapas 4 a 10: por tiempo en `trap.gd` y `doors.gd` (grupo "traps", la IA pregunta `blocked(x, segundos)`), plataformas en `trick_pad.gd`, suelos especiales en `level.zones` (ice / water / belt).
 - Caer 14 m por debajo de la pista te devuelve al inicio del tramo (checkpoint).
-- Controles: WASD/flechas mover, Espacio saltar (pájaro: mantener para volar), 1-9 elegir animal, Q/E anterior/siguiente, F empujar, M sonido, Enter etapa siguiente, R repetir. Celular: joystick (mitad izquierda), botones SALTO/VOLAR y EMPUJAR, y tocar los animales abajo.
+- Controles: WASD/flechas mover, Shift correr (gasta aliento), C agacharse, Z mirar lejos, Espacio saltar (pájaro: mantener para volar), 1-9 elegir animal, Q/E anterior/siguiente, F empujar, M sonido, Enter etapa siguiente, R repetir. Celular: joystick (mitad izquierda), botones SALTO/VOLAR y EMPUJAR, y tocar los animales abajo.
 - Pausa: `scripts/ui/pausa.gd` (autoload `Pausa`), botón o tecla P. Es el mismo archivo en todos los juegos; aquí solo cambian `ESTADOS` (cuándo se puede pausar) y `_lugar()` (dónde va el botón).
 - El HUD se dibuja en `_draw` (`scripts/ui/hud.gd`) y escala con `u = lado menor / 720` (stretch `canvas_items` + aspect `expand`).
 
@@ -80,3 +80,4 @@ Los "ERROR: Parameter "m" is null (mesh_get_surface_count)" del modo `--headless
 - GDScript: con valores Variant usa tipos explícitos (`var x: float = ...`), no `:=`.
 - `emulate_mouse_from_touch` está desactivado: los toques se manejan como `InputEventScreenTouch` (multitouch: joystick + salto a la vez).
 - Si el navegador muestra una versión vieja: Ctrl+F5.
+- Controles de celular: `proyecto-godot/scripts/ui/mando.gd` es el mismo archivo en todos los juegos; cada juego elige sus dibujos y acciones en `mando` (HUD) y agrega botones propios con `extras`.
